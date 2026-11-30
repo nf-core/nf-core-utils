@@ -12,7 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Functions can ship as beta: outside the SemVer promise, marked in the docs and changelog, and warning once per run ([ADR-0003](docs/adr/0003-beta-functions.md)).
 - Added `logColours(monochromeLogs)`: ANSI colour codes for terminal output, the same keys as the pipeline template.
 - Beta: added `genomeExistsError()`: aborts with the available keys when `params.genome` is not in `params.genomes`, as in the pipeline template.
-- `genomeExistsError()` takes `genome` and `genomes` as named arguments; passes with a `'null'` genome ([#148](https://github.com/nf-core/nf-core-utils/pull/148)).
+- `genomeExistsError()` takes the genome key as its one argument; passes with a `'null'` genome ([#148](https://github.com/nf-core/nf-core-utils/pull/148)).
 - Beta: added `getReferences()` and `getReferenceNames()`: resolve and list the reference params named in a references schema ([#148](https://github.com/nf-core/nf-core-utils/pull/148)).
 - Added `citationOutputs()`: citations as MultiQC HTML, BibTeX or CSL-JSON ([#111](https://github.com/nf-core/nf-core-utils/pull/111)).
 - Citation map entries carry `info` (raw `meta.yml` tool map) and `version` ([#111](https://github.com/nf-core/nf-core-utils/pull/111)).

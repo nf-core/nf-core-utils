@@ -76,15 +76,16 @@ class NfUtilsExtension extends PluginExtensionPoint {
     }
 
     /**
-     * Abort the pipeline if genome is not a key of genomes.
-     * Accepts named arguments (Groovy style).
+     * Abort the pipeline if genome is not a key of params.genomes.
      * Beta (ADR-0003): its arguments may change in a minor release.
-     * @param args Named arguments: genome, genomes. Passes when genome is unset or 'null', or genomes is empty
+     * @param genome The genome key. Passes when it is unset or 'null', or params.genomes is empty
      */
     @Function
-    void genomeExistsError(Map args) {
+    void genomeExistsError(String genome) {
         log.warn1("genomeExistsError() is beta: its arguments and output may change in a minor release")
-        ReferenceDatasheet.genomeExistsError(args)
+        Map params = session?.getConfig()?.get('params') as Map
+        if (!params) params = session?.params as Map
+        ReferenceDatasheet.genomeExistsError(genome: genome, genomes: params?.genomes)
     }
 
     /**

@@ -1,4 +1,3 @@
-include { getReferenceNames } from 'plugin/nf-core-utils'
 include { getReferences     } from 'plugin/nf-core-utils'
 include { samplesheetToList } from 'plugin/nf-schema'
 
@@ -8,7 +7,7 @@ workflow {
     def references = getReferences(
         schema: schema,
         rows: rows,
-        params: params.subMap(getReferenceNames(schema: schema)),
+        params: params,
         genome: params.genome,
         genomes: params.genomes,
     )

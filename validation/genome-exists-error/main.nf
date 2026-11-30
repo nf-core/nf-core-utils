@@ -1,6 +1,6 @@
 include { genomeExistsError } from 'plugin/nf-core-utils'
 
 workflow {
-    genomeExistsError(genome: params.genome, genomes: params.genomes)
+    genomeExistsError(params.genome)
     println("genomeExistsError OK")
 }

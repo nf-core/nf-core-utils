@@ -58,9 +58,11 @@ its API is not settled. It carries all three marks:
 
   ```groovy title="src/main/groovy/nfcore/plugin/NfUtilsExtension.groovy"
   @Function
-  void genomeExistsError(Map args) {
+  void genomeExistsError(String genome) {
       log.warn1("genomeExistsError() is beta: its arguments and output may change in a minor release")
-      ReferenceDatasheet.genomeExistsError(args)
+      Map params = session?.getConfig()?.get('params') as Map
+      if (!params) params = session?.params as Map
+      ReferenceDatasheet.genomeExistsError(genome: genome, genomes: params?.genomes)
   }
   ```
 

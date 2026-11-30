@@ -1,6 +1,6 @@
 nextflow_pipeline {
 
-    name "Test getReferences() and getReferenceNames() from the installed plugin"
+    name "Test getReferences() from the installed plugin"
     script "./main.nf"
     config "./nextflow.config"
 

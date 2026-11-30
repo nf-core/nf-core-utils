@@ -51,7 +51,7 @@ class NfUtilsExtensionBetaTest extends Specification {
 
         where:
         function            | args
-        'genomeExistsError' | [genome: 'GRCh38', genomes: [GRCh38: [:]]]
+        'genomeExistsError' | 'GRCh38'
         'getReferenceNames' | [schema: schema]
         'getReferences'     | [schema: schema, genome: 'GRCh38', genomes: [GRCh38: [:]]]
     }

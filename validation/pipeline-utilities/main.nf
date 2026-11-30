@@ -73,7 +73,7 @@ workflow {
     log.info("✅ Null output directory handled correctly")
 
     // Test 3: genomeExistsError() passes when genome is null
-    genomeExistsError(genome: null, genomes: [GRCh38: [:]])
+    genomeExistsError(null)
     log.info("✅ genomeExistsError() passed with no genome set")
 
     // Test 4: logColours() in both modes

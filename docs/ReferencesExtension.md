@@ -17,7 +17,7 @@ The References Extension solves this by providing a unified interface that autom
 The extension provides:
 
 - `getGenomeAttribute()`: reads one attribute of the selected genome from `params.genomes` (see [1.2](#12-migration-from-legacy-systems)).
-- `genomeExistsError(genome:, genomes:)`: aborts the pipeline when `genome` is not a key of `genomes`.
+- `genomeExistsError(genome)`: aborts the pipeline when `genome` is not a key of `params.genomes`.
 - `getReferencePath()`, `getReferenceMetadata()`, `getReferenceAttribute()` and `getReferences()`: resolve references from a references datasheet (see [2.1](#21-reference-datasheet-resolution)).
 
 ### 1.2. Migration from Legacy Systems
@@ -99,19 +99,19 @@ workflow {
     This function is beta. Its arguments and output may change in a minor
     release. See [ADR-0003](adr/0003-beta-functions.md).
 
-`genomeExistsError()` replaces the template's `genomeExistsError()` helper. It takes its values as named arguments, like `getReferencePath()`.
+`genomeExistsError()` replaces the template's `genomeExistsError()` helper. It reads `genomes` from the pipeline params.
 
 ```groovy
-void genomeExistsError(Map args) // genome, genomes
+void genomeExistsError(String genome)
 ```
 
-It does nothing when `genome` is unset (or the string `'null'`), or `genomes` is missing or empty. Otherwise, if `genome` is not a key of `genomes`, it throws an `AbortOperationException` that names the genome and lists the available keys.
+It does nothing when `genome` is unset (or the string `'null'`), or `params.genomes` is missing or empty. Otherwise, if `genome` is not a key of `params.genomes`, it throws an `AbortOperationException` that names the genome and lists the available keys.
 
 ```nextflow
 include { genomeExistsError } from 'plugin/nf-core-utils'
 
 workflow {
-    genomeExistsError(genome: params.genome, genomes: params.genomes)
+    genomeExistsError(params.genome)
 }
 ```
 
@@ -164,10 +164,9 @@ It throws if `references` and `genome` are both set, or if it needs `datasheetPa
     `getReferences()` and `getReferenceNames()` are beta. Their arguments and
     output may change in a minor release. See [ADR-0003](adr/0003-beta-functions.md).
 
-`getReferences()` resolves every param that `getReferenceNames()` lists for the datasheet schema, with the same `ignore`. For each name, `null` in `params` means unset, `false` turns that reference off, and any other value wins; the command-line text `'null'` and `'false'` read the same. Otherwise `rows` is the only source when given, and `genomes[genome]` when not: a datasheet never falls back to the genome config. Without `rows`, it aborts like `genomeExistsError()` when `genome` is not a key of `genomes`. List config-only params in the schema too, so the schema stays the one list of reference params. `getReferenceNames()` returns that list, skipping the `meta` names in `ignore` (default `['genome', 'id']`, which name the genome itself), so a pipeline can pass only its reference params, `params.subMap(getReferenceNames(schema: schema))`, to `getReferences()`.
+`getReferences()` resolves every param that `getReferenceNames()` lists for the datasheet schema, with the same `ignore`. For each name, `null` in `params` means unset, `false` turns that reference off, and any other value wins; the command-line text `'null'` and `'false'` read the same. Otherwise `rows` is the only source when given, and `genomes[genome]` when not: a datasheet never falls back to the genome config. Without `rows`, it aborts like `genomeExistsError()` when `genome` is not a key of `genomes`. List config-only params in the schema too, so the schema stays the one list of reference params. `getReferenceNames()` returns that list, skipping the `meta` names in `ignore` (default `['genome', 'id']`, which name the genome itself). `getReferences()` reads only those names from `params`, so pass it all of `params`.
 
 ```nextflow
-include { getReferenceNames } from 'plugin/nf-core-utils'
 include { getReferencePath  } from 'plugin/nf-core-utils'
 include { getReferences     } from 'plugin/nf-core-utils'
 include { samplesheetToList } from 'plugin/nf-schema'
@@ -183,7 +182,7 @@ workflow {
     def references = getReferences(
         schema: schema,
         rows: reference_path ? samplesheetToList(reference_path, schema, unrecognisedHeaders: 'skip') : null,
-        params: params.subMap(getReferenceNames(schema: schema)),
+        params: params,
         genome: params.genome,
         genomes: params.genomes,
     )
