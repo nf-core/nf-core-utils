@@ -32,10 +32,10 @@
                 "WARN: genomeExistsError() is beta: its arguments and output may change in a minor release"
             ]
         ],
-        "timestamp": "2026-11-26T14:30:11.348619872",
+        "timestamp": "2026-05-22T12:18:13.286028",
         "meta": {
             "nf-test": "0.9.5",
-            "nextflow": "26.10.6"
+            "nextflow": "25.10.3"
         }
     }
 }
