@@ -214,7 +214,7 @@ The lowest-friction option: derive citations from the tools that actually ran (t
 include { citationsOnTheFly; citationOutputs } from 'plugin/nf-core-utils'
 
 workflow {
-    def meta_yml_paths = files("${projectDir}/modules/**/meta.yml").collect { f -> f.toString() }
+    def meta_yml_paths = files("${projectDir}/modules/**/meta.yml")
 
     ch_methods_description = channel.topic('versions')
         .toList()
