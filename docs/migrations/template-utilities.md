@@ -252,11 +252,11 @@ params.fasta = getGenomeAttribute('fasta')
 
 The plugin reads `params` from the session config and needs `genome` to be a string.
 
-For reference datasheets, the named-argument functions `getReferencePath(Map args)`, `getReferenceMetadata(Map args)` and `getReferenceAttribute(Map args)` have no template equivalent.
+For reference datasheets, `getReferences(Map args)` and `getReferenceNames(Map args)` (both beta) and `getReferencePath(Map args)` have no template equivalent. `getReferenceMetadata()` and `getReferenceAttribute()` are deprecated in favour of `getReferences()`. See [ReferencesExtension](../ReferencesExtension.md).
 
 ### Genome check and log colours
 
-- Replace the local `genomeExistsError()` with the plugin's. It takes no arguments, reads `params` from the session and throws an `AbortOperationException` with the template's message when `params.genome` is not a key of `params.genomes`. A null genome or an empty `genomes` map passes. It is **beta**: its arguments may change in a minor release, and its first call in a run logs a warning ([ADR-0003](https://github.com/nf-core/nf-core-utils/blob/main/docs/adr/0003-beta-functions.md)). Keep the local copy if you need a fixed signature.
+- Replace the local `genomeExistsError()` with the plugin's `genomeExistsError(params.genome)`. It takes the genome key, reads `params.genomes` from the session and throws an `AbortOperationException` with the template's message when the key is missing. A null or `'null'` genome, or an empty `genomes` map, passes. It is **beta**: its arguments may change in a minor release, and its first call in a run logs a warning ([ADR-0003](https://github.com/nf-core/nf-core-utils/blob/main/docs/adr/0003-beta-functions.md)). Keep the local copy if you need a fixed signature.
 - Replace the local `logColours(params.monochrome_logs)` with the same call imported from the plugin. `logColours(Object monochromeLogs = true)` returns the template's map of colour names to escape codes, all empty when `monochromeLogs` is true. Like the completion flags, it takes a Boolean or the text `true` or `false`.
 
 `sectionLogs`, `workflowSummaryMQC` and `getSingleReport` stay internal. Keep local copies if you use them.

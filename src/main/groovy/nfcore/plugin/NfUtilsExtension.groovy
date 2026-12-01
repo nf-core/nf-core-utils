@@ -34,6 +34,7 @@ import nfcore.plugin.nfcore.ValidationAdapter
 import nfcore.plugin.nfcore.VersionAdapter
 import nfcore.plugin.nfcore.ReportingAdapter
 import nfcore.plugin.ReferencesUtils
+import nfcore.plugin.references.ReferenceDatasheet
 import nfcore.plugin.references.ReferenceSelection
 
 /**
@@ -69,28 +70,22 @@ class NfUtilsExtension extends PluginExtensionPoint {
      */
     @Function
     Object getGenomeAttribute(String attribute) {
-        return ReferencesUtils.getGenomeAttribute(genomeParams(), attribute)
+        return ReferencesUtils.getGenomeAttribute(configParams(), attribute)
     }
 
     /**
-     * Abort the pipeline if params.genome is not a key of params.genomes.
-     * Reads params from the session config (falling back to session.params),
-     * the same source as getGenomeAttribute(). Does nothing when genome is
-     * unset or genomes is missing or empty.
+     * Abort the pipeline if genome is not a key of params.genomes.
      * Beta (ADR-0003): its arguments may change in a minor release.
-     *
-     * @throws nextflow.exception.AbortOperationException listing the available genome keys
+     * @param genome The genome key. Passes when it is unset or 'null', or params.genomes is empty
      */
     @Function
-    void genomeExistsError() {
+    void genomeExistsError(String genome) {
         log.warn1("genomeExistsError() is beta: its arguments and output may change in a minor release")
-        ReferencesUtils.genomeExistsError(genomeParams())
+        ReferenceDatasheet.genomeExistsError(genome: genome, genomes: configParams()?.genomes)
     }
 
-    private Map genomeParams() {
-        Map params = session?.getConfig()?.get('params') as Map
-        if (!params) params = session?.params as Map
-        return params
+    private Map configParams() {
+        return session?.config?.params as Map
     }
 
     /**
@@ -98,7 +93,9 @@ class NfUtilsExtension extends PluginExtensionPoint {
      * Accepts named arguments (Groovy style).
      * @param args Named arguments: param, datasheet, genomeMap, genomeKey
      * @return The attribute value from sheet or genome config, or null if not found
+     * @deprecated Use {@link #getReferences(Map)} instead
      */
+    @Deprecated
     @Function
     Object getReferenceAttribute(Map args) {
         return ReferenceSelection.getReferenceAttribute(args)
@@ -112,7 +109,33 @@ class NfUtilsExtension extends PluginExtensionPoint {
      */
     @Function
     String getReferencePath(Map args) {
-        return ReferenceSelection.getReferencePath(args)
+        return ReferenceDatasheet.getReferencePath(args)
+    }
+
+    /**
+     * List the reference param names in a references schema.
+     * Accepts named arguments (Groovy style).
+     * Beta (ADR-0003): its arguments may change in a minor release.
+     * @param args Named arguments: schema, ignore (default ['genome', 'id'])
+     * @return Every `meta` name not in ignore
+     */
+    @Function
+    List<String> getReferenceNames(Map args) {
+        log.warn1("getReferenceNames() is beta: its arguments and output may change in a minor release")
+        return ReferenceDatasheet.getReferenceNames(args)
+    }
+
+    /**
+     * Resolve the reference params named in a references schema.
+     * Accepts named arguments (Groovy style).
+     * Beta (ADR-0003): its arguments may change in a minor release.
+     * @param args Named arguments: schema, rows, params (genome and genomes are read from it), ignore
+     * @return Map of reference param name to value: non-null param (false turns it off), else datasheet rows, else genomes config
+     */
+    @Function
+    Map getReferences(Map args) {
+        log.warn1("getReferences() is beta: its arguments and output may change in a minor release")
+        return ReferenceDatasheet.getReferences(args)
     }
 
     /**
@@ -120,7 +143,9 @@ class NfUtilsExtension extends PluginExtensionPoint {
      * Accepts named arguments (Groovy style).
      * @param args Named argument: rows (output of samplesheetToList)
      * @return Map of reference metadata attributes
+     * @deprecated Use {@link #getReferences(Map)} instead
      */
+    @Deprecated
     @Function
     Map getReferenceMetadata(Map args) {
         return ReferenceSelection.getReferenceMetadata(args)
@@ -549,7 +574,7 @@ class NfUtilsExtension extends PluginExtensionPoint {
      * @return List in topic channel format ready for emission
      */
     @Function
-    List getCitation(String metaYmlPath) {
+    List getCitation(Object metaYmlPath) {
         return NfcoreCitationUtils.getCitation(metaYmlPath)
     }
 
@@ -599,12 +624,12 @@ class NfUtilsExtension extends PluginExtensionPoint {
      * {@link #methodsDescriptionText}.
      *
      * @param topicVersions Versions-topic data, e.g. channel.topic('versions').toList()
-     * @param metaFilePaths Paths to module meta.yml files
+     * @param metaFilePaths Paths to module meta.yml files (String or Path)
      * @param extraTools Extra tool names to cite even though they did not emit a version (e.g. multiqcsav)
      * @return Citations map (tool -> [citation, bibliography]) for tools that ran
      */
     @Function
-    Map citationsOnTheFly(List topicVersions, List<String> metaFilePaths, List<String> extraTools = []) {
+    Map citationsOnTheFly(List topicVersions, List metaFilePaths, List<String> extraTools = []) {
         return NfcoreCitationUtils.citationsOnTheFly(topicVersions, metaFilePaths, extraTools)
     }
 
