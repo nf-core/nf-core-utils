@@ -71,6 +71,10 @@ each line (25.10.8, 26.04.7, and 26.10.2), plus the minimum 25.10.4 for the
 startup-validation regression. Keep this matrix current when adopting a new stable release line or
 changing the minimum supported version; edge releases are not part of it.
 
+The examples in `docs/` use the strict syntax (`params {}` blocks and
+`onComplete:`/`onError:` workflow sections). It is the default from Nextflow
+26.04; on 25.10, run them with `export NXF_SYNTAX_PARSER=v2`.
+
 To run the same suite against a matrix version locally, override the Nextflow
 runtime without changing the locked development toolchain:
 

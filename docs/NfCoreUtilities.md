@@ -17,6 +17,10 @@ The plugin organizes functionality into six focused areas:
 - **Citation Management**: Extract and format tool citations automatically
 - **Orchestrated Reporting**: Coordinate comprehensive reporting workflows
 
+:::note{title="Strict syntax"}
+The examples in these docs use the Nextflow strict syntax: `params {}` blocks and `onComplete:`/`onError:` workflow sections. It is the default from Nextflow 26.04. On 25.10, the plugin's minimum line, enable it with `export NXF_SYNTAX_PARSER=v2`.
+:::
+
 ### 1.2. Documentation Structure
 
 Each utility class has dedicated documentation with examples and best practices:
