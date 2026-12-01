@@ -70,7 +70,7 @@ class NfUtilsExtension extends PluginExtensionPoint {
      */
     @Function
     Object getGenomeAttribute(String attribute) {
-        return ReferencesUtils.getGenomeAttribute(session?.config?.params as Map, attribute)
+        return ReferencesUtils.getGenomeAttribute(configParams(), attribute)
     }
 
     /**
@@ -81,7 +81,11 @@ class NfUtilsExtension extends PluginExtensionPoint {
     @Function
     void genomeExistsError(String genome) {
         log.warn1("genomeExistsError() is beta: its arguments and output may change in a minor release")
-        ReferenceDatasheet.genomeExistsError(genome: genome, genomes: (session?.config?.params as Map)?.genomes)
+        ReferenceDatasheet.genomeExistsError(genome: genome, genomes: configParams()?.genomes)
+    }
+
+    private Map configParams() {
+        return session?.config?.params as Map
     }
 
     /**
