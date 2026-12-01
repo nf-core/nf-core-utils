@@ -129,7 +129,7 @@ Read `references/citations.md` before starting. In short:
 - Snapshots: `collectVersions` from the plugin keeps tuple versions as quoted strings, so snapshots that held numeric versions (`1.21` instead of `"1.21"`) change across many files. That is expected; check that only quoting changed.
 - Collect versions so tuples and empty streams survive: collect with `.toList()` and pass the list to `collectVersions`. From 1.0 it reads legacy `versions.yml` paths through their filesystem, so remote work directories work without the `entry instanceof Path ? entry.text : entry` workaround from rnaseq#1977.
 - Keep `validateParameters(cast_cli_params: false)` if the vendored `UTILS_NFSCHEMA_PLUGIN` call relied on it; check the old call before inlining.
-- `getWorkflowVersion()` reads the manifest; pass `workflow.manifest.version, workflow.commitId` if the pipeline printed the git suffix before.
+- `getWorkflowVersion()` with no arguments reads the manifest version and the run's commit, so it prints the same `v<version>-g<sha>` as the template. Pass `version` and `commitId` only to override them.
 - `methodsDescriptionText` from the plugin takes a `Path` or a `String` path from 1.0; 0.7.0 needed `file.toString()`.
 - nf-core YAML files sometimes quote keys (`- "gatk4":`). Bulk edits with regexes must match quoted and unquoted keys, then count the edited files against the expected list.
 - If a module must be patched, `nf-core modules patch` diffs gitignored files under `modules/nf-core/<m>/tests/` too, so reset them to the pinned SHA first (`git -C ~/.config/nfcore/nf-core/modules show <git_sha>:modules/nf-core/<m>/<file>`) and check that each `.diff` only names the files you meant to change.

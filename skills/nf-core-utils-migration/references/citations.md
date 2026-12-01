@@ -26,7 +26,7 @@ Reference implementations: nf-core/seqinspector#241, nf-core/createpanelrefs#107
 
 An unmatched tool logs `WARN ... No citation metadata found for tool '<tool>' — add it to the module's meta.yml 'tools:' section`.
 
-Known rendering quirks: the short form always says `et al.`, even for two authors; a tool with only a `description` shows the description text in the citation list.
+Known rendering quirks: the short form says `et al.` for two authors as well as for three or more (a single author shows the surname alone); a tool with only a `description` shows the description text in the citation list. A `doi` that is not a bare DOI (a URL, or a placeholder such as `no DOI available`) is skipped with a warning, so the next fallback is used.
 
 ## 2. Wiring
 
