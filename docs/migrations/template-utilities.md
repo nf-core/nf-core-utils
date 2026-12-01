@@ -5,7 +5,7 @@ This guide is for pipelines built from the nf-core pipeline template that carry 
 Pipelines that already load a 0.x release of the plugin should read [Migrating to 1.0](1.0.md) instead.
 
 :::warning{title="Pending a verified run"}
-The examples are syntax-checked only. They have not yet been run against an installed 1.0 candidate with a migrated template (nf-core/nf-core-utils#119). Items marked "In 1.0 (PR ..., not merged yet)" describe pull requests that are still open.
+The examples are syntax-checked only. They have not yet been run against an installed 1.0 candidate with a migrated template (nf-core/nf-core-utils#119). Items marked "In 1.0 (PR ..., not merged yet)" describe a pull request that is still open.
 :::
 
 ## Requirements
@@ -222,11 +222,11 @@ workflow.onComplete {
 - **`plaintext_email` is honored.** The template built an exception and never threw it, so it always sent HTML. The plugin sends plain text when asked.
 - **Mail is suppressed on Seqera Platform launches** (non-empty `TOWER_WORKFLOW_ID`), unless `params.force_completion_email = true`. Reports are still written.
 - Delivery goes through Nextflow's `sendMail()` with a 30-second limit, configured by the `mail` scope (SMTP or SES) as for `nextflow run -N`. A delivery failure is a warning, not a failure.
-- Without a pipeline copy of `assets/email_template.{txt,html}`, the plugin falls back to placeholder content.
+- The plugin renders the pipeline's own `assets/email_template.txt` and `assets/email_template.html`, with the same variables as the template. Without them it falls back to placeholder content.
 :::
 
-:::note{title="Bundled email templates"}
-In 1.0 (PR #126, not merged yet; nf-core/nf-core-utils#118) the plugin bundles default HTML and text email templates, adapted from the pipeline template. A pipeline can then delete its generic `assets/email_template.html` and `assets/email_template.txt`. To customize, keep either file in `assets/`: each format uses the pipeline file when present and the bundled default otherwise. The bundled HTML shows the logo only when the pipeline has one. Slack and Teams JSON templates are not bundled yet.
+:::note{title="Keep your email templates"}
+In 1.0 the email templates stay in the pipeline (nf-core/nf-core-utils#118). Keep `assets/email_template.html` and `assets/email_template.txt`, and edit them there to change the email. The plugin does not bundle default templates in 1.0. Bundled defaults may follow in a later minor release, with the pipeline's files still taking precedence, so nothing you keep now has to change.
 :::
 
 ### Genome attributes and references
@@ -256,8 +256,8 @@ For reference datasheets, the named-argument functions `getReferencePath(Map arg
 
 ### Genome check and log colours
 
-- Replace the local `genomeExistsError()` with the plugin's. It takes no arguments, reads `params` from the session and throws an `AbortOperationException` with the template's message when `params.genome` is not a key of `params.genomes`. A null genome or an empty `genomes` map passes.
-- Replace the local `logColours(params.monochrome_logs)` with the same call imported from the plugin. `logColours(boolean monochromeLogs = true)` returns the template's map of colour names to escape codes, all empty when `monochromeLogs` is true.
+- Replace the local `genomeExistsError()` with the plugin's. It takes no arguments, reads `params` from the session and throws an `AbortOperationException` with the template's message when `params.genome` is not a key of `params.genomes`. A null genome or an empty `genomes` map passes. It is **beta**: its arguments may change in a minor release, and its first call in a run logs a warning ([ADR-0003](https://github.com/nf-core/nf-core-utils/blob/main/docs/adr/0003-beta-functions.md)). Keep the local copy if you need a fixed signature.
+- Replace the local `logColours(params.monochrome_logs)` with the same call imported from the plugin. `logColours(Object monochromeLogs = true)` returns the template's map of colour names to escape codes, all empty when `monochromeLogs` is true. Like the completion flags, it takes a Boolean or the text `true` or `false`.
 
 `sectionLogs`, `workflowSummaryMQC` and `getSingleReport` stay internal. Keep local copies if you use them.
 
@@ -274,11 +274,11 @@ The plugin does not replace these:
 - **Startup control flow:** the `--version` early exit, the help exit, the profile-conditional conda check and the ordering of initialisation.
 - **Completion wiring:** the `email || email_on_fail` guard, the `onError` log and handler registration.
 - **Channel collection:** the topic branch, `collectFile` name and `storeDir` for the versions file, and the MultiQC wiring.
-- **Pipeline-specific content:** `assets/methods_description_template.yml`, the pipeline logo, `conf/igenomes*.config` and the citation prose for your tools.
+- **Pipeline-specific content:** `assets/methods_description_template.yml`, `assets/email_template.html` and `assets/email_template.txt`, the pipeline logo, `conf/igenomes*.config` and the citation prose for your tools.
 
 ## Removing the copied code
 
-Once your pipeline calls the plugin, delete the local copies, the `utils_nextflow_pipeline` and `utils_nfcore_pipeline` entries in `modules.json`, and `assets/sendmail_template.txt`. Check `nf-core pipelines lint` afterwards.
+Once your pipeline calls the plugin, delete the local copies, the `utils_nextflow_pipeline` and `utils_nfcore_pipeline` entries in `modules.json`, and `assets/sendmail_template.txt`. Keep `assets/email_template.html` and `assets/email_template.txt`. Check `nf-core pipelines lint` afterwards.
 
 ## Verified runs
 
