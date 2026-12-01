@@ -58,24 +58,24 @@ class ReferenceDatasheet {
      * A null param is unset, false turns the reference off, and any other value wins.
      * Otherwise the datasheet rows are the only source when given, and the genomes config when not:
      * a datasheet never falls back to config.
-     * Without rows, aborts like genomeExistsError() when genome is not a key of genomes.
+     * Without rows, aborts like genomeExistsError() when params.genome is not a key of params.genomes.
      *
-     * @param args Named arguments: schema (required), rows (output of samplesheetToList), params, genome, genomes,
-     *             ignore (passed to getReferenceNames())
+     * @param args Named arguments: schema (required), rows (output of samplesheetToList), params (also holds genome
+     *             and genomes), ignore (passed to getReferenceNames())
      * @return Map of reference param name to resolved value
      * @throws AbortOperationException listing the available genome keys
      */
     static Map getReferences(Map args) {
-        args = checkArgs(args, 'getReferences', ['schema', 'rows', 'params', 'genome', 'genomes', 'ignore'], ['schema'])
+        args = checkArgs(args, 'getReferences', ['schema', 'rows', 'params', 'ignore'], ['schema'])
         List<String> names = getReferenceNames(args.subMap(['schema', 'ignore']))
+        Map params = (args.params ?: [:]) as Map
         Map source
         if (args.rows != null) {
             source = datasheetMeta(args.rows as List)
         } else {
-            genomeExistsError(genome: args.genome, genomes: args.genomes)
-            source = ((args.genomes as Map)?.get(args.genome) ?: [:]) as Map
+            genomeExistsError(params.subMap(['genome', 'genomes']))
+            source = ((params.genomes as Map)?.get(params.genome) ?: [:]) as Map
         }
-        Map params = (args.params ?: [:]) as Map
         return names.collectEntries { name ->
             def value = cliValue(params[name])
             [name, value == null ? source[name] : value == false ? null : value]

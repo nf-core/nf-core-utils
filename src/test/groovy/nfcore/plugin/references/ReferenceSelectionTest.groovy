@@ -70,60 +70,6 @@ class ReferenceSelectionTest extends Specification {
         sel.getAttribute('fasta') == null
     }
 
-    // --- fromParams factory ---
-
-    def 'fromParams extracts genome and genomes from params map'() {
-        given:
-        def params = [genome: 'GRCh38', genomes: GENOMES]
-
-        when:
-        def sel = ReferenceSelection.fromParams(params)
-
-        then:
-        sel.getAttribute('fasta') == 's3://bucket/genome.fa'
-    }
-
-    def 'fromParams returns safe selection for null params'() {
-        when:
-        def sel = ReferenceSelection.fromParams(null)
-
-        then:
-        sel.getAttribute('fasta') == null
-    }
-
-    // --- resolveFile with basepath substitution ---
-
-    def 'resolveFile substitutes igenomes_base in attribute value'() {
-        given:
-        def genomes = [test: [fasta: '${params.igenomes_base}/genome.fa']]
-        def sel = new ReferenceSelection('test', genomes)
-
-        when:
-        def result = sel.resolveFile('fasta', '/data/igenomes')
-
-        then:
-        result == '/data/igenomes/genome.fa'
-    }
-
-    def 'resolveFile returns raw value when no basepath needed'() {
-        given:
-        def sel = new ReferenceSelection('GRCh38', GENOMES)
-
-        when:
-        def result = sel.resolveFile('fasta', '/data/igenomes')
-
-        then:
-        result == 's3://bucket/genome.fa'
-    }
-
-    def 'resolveFile returns null when attribute missing'() {
-        given:
-        def sel = new ReferenceSelection('GRCh38', GENOMES)
-
-        expect:
-        sel.resolveFile('bowtie2', '/base') == null
-    }
-
     // --- getReferenceMetadata / getReferenceAttribute ---
 
     def 'getReferenceMetadata unwraps a samplesheet row'() {

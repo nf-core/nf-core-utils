@@ -70,9 +70,7 @@ class NfUtilsExtension extends PluginExtensionPoint {
      */
     @Function
     Object getGenomeAttribute(String attribute) {
-        Map params = session?.getConfig()?.get('params') as Map
-        if (!params) params = session?.params as Map
-        return ReferencesUtils.getGenomeAttribute(params, attribute)
+        return ReferencesUtils.getGenomeAttribute(genomeParams(), attribute)
     }
 
     /**
@@ -83,9 +81,13 @@ class NfUtilsExtension extends PluginExtensionPoint {
     @Function
     void genomeExistsError(String genome) {
         log.warn1("genomeExistsError() is beta: its arguments and output may change in a minor release")
+        ReferenceDatasheet.genomeExistsError(genome: genome, genomes: genomeParams()?.genomes)
+    }
+
+    private Map genomeParams() {
         Map params = session?.getConfig()?.get('params') as Map
         if (!params) params = session?.params as Map
-        ReferenceDatasheet.genomeExistsError(genome: genome, genomes: params?.genomes)
+        return params
     }
 
     /**
@@ -129,7 +131,7 @@ class NfUtilsExtension extends PluginExtensionPoint {
      * Resolve the reference params named in a references schema.
      * Accepts named arguments (Groovy style).
      * Beta (ADR-0003): its arguments may change in a minor release.
-     * @param args Named arguments: schema, rows, params, genome, genomes, ignore
+     * @param args Named arguments: schema, rows, params (genome and genomes are read from it), ignore
      * @return Map of reference param name to value: non-null param (false turns it off), else datasheet rows, else genomes config
      */
     @Function

@@ -31,17 +31,6 @@ class ReferenceSelection {
     }
 
     /**
-     * Create from a Nextflow params map containing 'genome' and 'genomes' keys.
-     */
-    static ReferenceSelection fromParams(Map params) {
-        if (params == null) return new ReferenceSelection(null, null)
-        return new ReferenceSelection(
-            params.get('genome')?.toString(),
-            params.get('genomes') as Map
-        )
-    }
-
-    /**
      * Return the named attribute for the selected genome, or null.
      */
     Object getAttribute(String attribute) {
@@ -49,19 +38,6 @@ class ReferenceSelection {
         def genome = genomes.get(genomeKey)
         if (!(genome instanceof Map)) return null
         return ((Map) genome).get(attribute)
-    }
-
-    /**
-     * Return the named attribute with igenomes_base substitution applied.
-     *
-     * @param attribute Genome attribute name
-     * @param basepath The igenomes base path to substitute
-     * @return Resolved path string, or null if attribute not found
-     */
-    String resolveFile(String attribute, String basepath) {
-        def value = getAttribute(attribute)
-        if (value == null) return null
-        return value.toString().replace('${params.igenomes_base}', basepath ?: '')
     }
 
     /**

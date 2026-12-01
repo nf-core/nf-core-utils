@@ -134,7 +134,7 @@ Object getReferenceAttribute(Map args)
 // args: param (required), datasheet, genomeMap, genomeKey
 
 Map getReferences(Map args)
-// args: schema (required), rows, params, genome, genomes, ignore
+// args: schema (required), rows, params, ignore
 
 List<String> getReferenceNames(Map args)
 // args: schema (required), ignore (default ['genome', 'id'])
@@ -164,7 +164,7 @@ It throws if `references` and `genome` are both set, or if it needs `datasheetPa
     `getReferences()` and `getReferenceNames()` are beta. Their arguments and
     output may change in a minor release. See [ADR-0003](adr/0003-beta-functions.md).
 
-`getReferences()` resolves every param that `getReferenceNames()` lists for the datasheet schema, with the same `ignore`. For each name, `null` in `params` means unset, `false` turns that reference off, and any other value wins; the command-line text `'null'` and `'false'` read the same. Otherwise `rows` is the only source when given, and `genomes[genome]` when not: a datasheet never falls back to the genome config. Without `rows`, it aborts like `genomeExistsError()` when `genome` is not a key of `genomes`. List config-only params in the schema too, so the schema stays the one list of reference params. `getReferenceNames()` returns that list, skipping the `meta` names in `ignore` (default `['genome', 'id']`, which name the genome itself). `getReferences()` reads only those names from `params`, so pass it all of `params`.
+`getReferences()` resolves every param that `getReferenceNames()` lists for the datasheet schema, with the same `ignore`. For each name, `null` in `params` means unset, `false` turns that reference off, and any other value wins; the command-line text `'null'` and `'false'` read the same. Otherwise `rows` is the only source when given, and `params.genomes[params.genome]` when not: a datasheet never falls back to the genome config. Without `rows`, it aborts like `genomeExistsError()` when `params.genome` is not a key of `params.genomes`. List config-only params in the schema too, so the schema stays the one list of reference params. `getReferenceNames()` returns that list, skipping the `meta` names in `ignore` (default `['genome', 'id']`, which name the genome itself). `getReferences()` reads those names, plus `genome` and `genomes`, from `params`, so pass it all of `params`.
 
 ```nextflow
 include { getReferencePath  } from 'plugin/nf-core-utils'
@@ -183,8 +183,6 @@ workflow {
         schema: schema,
         rows: reference_path ? samplesheetToList(reference_path, schema, unrecognisedHeaders: 'skip') : null,
         params: params,
-        genome: params.genome,
-        genomes: params.genomes,
     )
 }
 ```

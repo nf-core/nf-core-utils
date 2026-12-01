@@ -17,7 +17,6 @@
 package nfcore.plugin
 
 import groovy.transform.CompileStatic
-import nextflow.Session
 
 /**
  * Implements utility functions for handling reference files and values
@@ -25,29 +24,6 @@ import nextflow.Session
  */
 @CompileStatic
 class ReferencesUtils {
-
-    private Session session
-
-    protected void init(Session session) {
-        this.session = session
-    }
-
-    /**
-     * Instance convenience method that reads params from the initialized Session
-     * and delegates to the static getGenomeAttribute(Map, String) implementation.
-     *
-     * Usage (when ReferencesUtils has been initialized with a Session):
-     *   def utils = new ReferencesUtils()
-     *   utils.init(session)
-     *   utils.getGenomeAttribute('fasta')
-     */
-    Object getGenomeAttribute(String attribute) {
-        Map params = session?.getConfig()?.get('params') as Map
-        // Fallback: some Nextflow Session implementations expose params directly
-        if (!params) params = session?.params as Map
-        if (params) return ReferencesUtils.getGenomeAttribute(params, attribute)
-        return null
-    }
 
     /**
      * Return the named attribute for the selected genome in params, or null.

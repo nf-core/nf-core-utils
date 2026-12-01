@@ -120,14 +120,14 @@ class ReferenceDatasheetTest extends Specification {
 
     def 'getReferences reads the genomes config without datasheet rows'() {
         expect:
-        ReferenceDatasheet.getReferences(schema: schema(), genome: 'GRCh38', genomes: [GRCh38: [fasta: 'g.fa', dict: 'g.dict', gtf: 'g.gtf']]) ==
+        ReferenceDatasheet.getReferences(schema: schema(), params: [genome: 'GRCh38', genomes: [GRCh38: [fasta: 'g.fa', dict: 'g.dict', gtf: 'g.gtf']]]) ==
             [fasta: 'g.fa', dict: 'g.dict']
     }
 
     def 'getReferences reads only the datasheet when rows are given'() {
         expect:
         ReferenceDatasheet.getReferences(schema: schema(), rows: [[[genome: 'GRCh38', fasta: 'd.fa']]],
-            genome: 'GRCh38', genomes: [GRCh38: [fasta: 'g.fa', dict: 'g.dict']]) == [fasta: 'd.fa', dict: null]
+            params: [genome: 'GRCh38', genomes: [GRCh38: [fasta: 'g.fa', dict: 'g.dict']]]) == [fasta: 'd.fa', dict: null]
     }
 
     def 'getReferences reads null as unset and false as off, also as command-line text'() {
@@ -151,7 +151,7 @@ class ReferenceDatasheetTest extends Specification {
 
     def 'getReferences aborts for an unknown genome without datasheet rows'() {
         when:
-        ReferenceDatasheet.getReferences(schema: schema(), genome: 'hg99', genomes: [GRCh38: [:]])
+        ReferenceDatasheet.getReferences(schema: schema(), params: [genome: 'hg99', genomes: [GRCh38: [:]]])
 
         then:
         def e = thrown(nextflow.exception.AbortOperationException)
@@ -161,7 +161,7 @@ class ReferenceDatasheetTest extends Specification {
     def 'getReferences skips the genome key check with datasheet rows'() {
         expect:
         ReferenceDatasheet.getReferences(schema: schema(), rows: [[[genome: 'Ensembl/GRCh38', fasta: 'd.fa']]],
-            genome: 'Ensembl/GRCh38', genomes: [GRCh38: [:]]) == [fasta: 'd.fa', dict: null]
+            params: [genome: 'Ensembl/GRCh38', genomes: [GRCh38: [:]]]) == [fasta: 'd.fa', dict: null]
     }
 
     def 'getReferences rejects a schema without items.properties'() {

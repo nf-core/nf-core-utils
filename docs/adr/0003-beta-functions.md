@@ -60,9 +60,7 @@ its API is not settled. It carries all three marks:
   @Function
   void genomeExistsError(String genome) {
       log.warn1("genomeExistsError() is beta: its arguments and output may change in a minor release")
-      Map params = session?.getConfig()?.get('params') as Map
-      if (!params) params = session?.params as Map
-      ReferenceDatasheet.genomeExistsError(genome: genome, genomes: params?.genomes)
+      ReferenceDatasheet.genomeExistsError(genome: genome, genomes: genomeParams()?.genomes)
   }
   ```
 

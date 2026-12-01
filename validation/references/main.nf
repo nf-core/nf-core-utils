@@ -8,8 +8,6 @@ workflow {
         schema: schema,
         rows: rows,
         params: params,
-        genome: params.genome,
-        genomes: params.genomes,
     )
     println("references: ${references}")
 }
