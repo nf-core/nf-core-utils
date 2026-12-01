@@ -1,6 +1,6 @@
 # Function map: vendored helpers to plugin calls
 
-Signatures below match nf-core-utils 1.0 and nf-schema 2.7.2. 1.0 renames nothing from 0.7.0, but `collectVersions()` replaces the deprecated version helpers, and `genomeExistsError()` and `logColours()` are new. Check the version you pin with the commands in SKILL.md step 2 before relying on an overload.
+Signatures below match nf-core-utils 1.0 and nf-schema 2.7.2. 1.0 renames nothing from 0.7.0, but `collectVersions()` replaces the deprecated version helpers, and `genomeExistsError()`, `getReferences()`, `getReferenceNames()` and `logColours()` are new. Check the version you pin with the commands in SKILL.md step 2 before relying on an overload.
 
 ## Imports
 
@@ -27,6 +27,7 @@ In `main.nf` / `workflows/<pipeline>.nf`, as needed:
 ```groovy
 include { collectVersions        } from 'plugin/nf-core-utils'
 include { getGenomeAttribute     } from 'plugin/nf-core-utils'
+include { getReferences          } from 'plugin/nf-core-utils'
 include { methodsDescriptionText } from 'plugin/nf-core-utils'
 include { paramsSummaryMultiqc   } from 'plugin/nf-core-utils'
 ```
@@ -114,15 +115,16 @@ Keep `assets/email_template.html` and `assets/email_template.txt`: in 1.0 the pl
 
 ## Local helpers in main.nf / workflows
 
-| Local helper                                                             | Plugin call                                                                                                  |
-| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
-| `def getGenomeAttribute(attribute)`                                      | `getGenomeAttribute('fasta')`                                                                                |
-| `def genomeExistsError()`                                                | `genomeExistsError()`, beta: its arguments may change in a minor release, and it logs a warning once per run |
-| `def logColours(monochrome_logs)`                                        | `logColours(monochrome_logs)`                                                                                |
-| `softwareVersionsToYAML(ch_versions)`                                    | `channel.topic('versions').mix(ch_versions).toList().map { entries -> collectVersions(entries) }`            |
-| `def paramsSummaryMultiqc(summary_params)`                               | `paramsSummaryMultiqc(summary_params)`                                                                       |
-| `def methodsDescriptionText(mqc_methods_yaml)` with empty tool citations | `methodsDescriptionText(mqc_methods_yaml, [:], [tool_citations: '', tool_bibliography: ''])`                 |
-| `processVersionsFromFile` (rnavar#233 era)                               | `collectVersions(...)`                                                                                       |
+| Local helper                                                             | Plugin call                                                                                                                                                                                    |
+| ------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `def getGenomeAttribute(attribute)`                                      | `getGenomeAttribute('fasta')`                                                                                                                                                                  |
+| `def genomeExistsError()`                                                | `genomeExistsError(params.genome)`, beta: its arguments may change in a minor release, and it logs a warning once per run                                                                      |
+| Reference resolution copied from sarek, bamtofastq or createpanelrefs    | `getReferences(schema: schema, rows: rows, params: params)`, beta: pass `params` whole; `rows` is the `samplesheetToList()` output of a references datasheet, or null to read `params.genomes` |
+| `def logColours(monochrome_logs)`                                        | `logColours(monochrome_logs)`                                                                                                                                                                  |
+| `softwareVersionsToYAML(ch_versions)`                                    | `channel.topic('versions').mix(ch_versions).toList().map { entries -> collectVersions(entries) }`                                                                                              |
+| `def paramsSummaryMultiqc(summary_params)`                               | `paramsSummaryMultiqc(summary_params)`                                                                                                                                                         |
+| `def methodsDescriptionText(mqc_methods_yaml)` with empty tool citations | `methodsDescriptionText(mqc_methods_yaml, [:], [tool_citations: '', tool_bibliography: ''])`                                                                                                   |
+| `processVersionsFromFile` (rnavar#233 era)                               | `collectVersions(...)`                                                                                                                                                                         |
 
 `collectVersions(Object input, Object nextflowVersion = null)` takes one collected list of topic tuples, records from typed processes, `versions.yml` paths (local or remote) and YAML strings, and returns one YAML string with the `Workflow` block last. Collect the channel first, then name and store the file in the pipeline as before. `softwareVersionsToYAML()`, `processVersionsFromFile()`, `processVersionsFromTopic()` and `processMixedVersionSources()` still work in 1.0 but are deprecated, log a warning, and are removed in 2.0.
 
