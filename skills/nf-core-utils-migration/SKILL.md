@@ -1,6 +1,6 @@
 ---
 name: nf-core-utils-migration
-description: Migrate an nf-core pipeline from the vendored utils subworkflows (utils_nextflow_pipeline, utils_nfcore_pipeline, utils_nfschema_plugin) and local helper copies to the nf-core-utils Nextflow plugin, or bump nf-core-utils / nf-schema to a newer version. Use this whenever someone wants to "use nf-core-utils", drop or replace vendored nf-core utils subworkflows, move helpers like getGenomeAttribute, softwareVersionsToYAML, paramsSummaryMultiqc, completionEmail or methodsDescriptionText to `plugin/nf-core-utils`, update the nf-core-utils or nf-schema pin, or build MultiQC tool citations from module meta.yml with citationsOnTheFly (publication blocks), or debug a run failing with "Missing process or function X ... Did you mean 'X'" after a plugin change (including AWS megatests / Seqera Platform runs).
+description: Migrate an nf-core pipeline from the vendored utils subworkflows (utils_nextflow_pipeline, utils_nfcore_pipeline, utils_nfschema_plugin) and local helper copies to the nf-core-utils Nextflow plugin, or bump nf-core-utils / nf-schema to a newer version. Use this whenever someone wants to "use nf-core-utils", drop or replace vendored nf-core utils subworkflows, move helpers like getGenomeAttribute, softwareVersionsToYAML / collectVersions, paramsSummaryMultiqc, completionEmail or methodsDescriptionText to `plugin/nf-core-utils`, update the nf-core-utils or nf-schema pin, or build MultiQC tool citations from module meta.yml with citationsOnTheFly (publication blocks), or debug a run failing with "Missing process or function X ... Did you mean 'X'" after a plugin change (including AWS megatests / Seqera Platform runs).
 ---
 
 # nf-core-utils migration
@@ -126,11 +126,11 @@ Read `references/citations.md` before starting. In short:
 
 ## Gotchas
 
-- Snapshots: `softwareVersionsToYAML` from the plugin keeps tuple versions as quoted strings, so snapshots that held numeric versions (`1.21` instead of `"1.21"`) change across many files. That is expected; check that only quoting changed.
-- Collect versions so tuples and empty streams survive: rnaseq#1977 collects with `.toList()` and reads legacy `versions.yml` emits via `entry instanceof Path ? entry.text : entry` so remote work directories keep working.
+- Snapshots: `collectVersions` from the plugin keeps tuple versions as quoted strings, so snapshots that held numeric versions (`1.21` instead of `"1.21"`) change across many files. That is expected; check that only quoting changed.
+- Collect versions so tuples and empty streams survive: collect with `.toList()` and pass the list to `collectVersions`. From 1.0 it reads legacy `versions.yml` paths through their filesystem, so remote work directories work without the `entry instanceof Path ? entry.text : entry` workaround from rnaseq#1977.
 - Keep `validateParameters(cast_cli_params: false)` if the vendored `UTILS_NFSCHEMA_PLUGIN` call relied on it; check the old call before inlining.
 - `getWorkflowVersion()` reads the manifest; pass `workflow.manifest.version, workflow.commitId` if the pipeline printed the git suffix before.
-- `methodsDescriptionText` from the plugin takes a `String` path, so pass `file.toString()`, not the `Path`.
+- `methodsDescriptionText` from the plugin takes a `Path` or a `String` path from 1.0; 0.7.0 needed `file.toString()`.
 - nf-core YAML files sometimes quote keys (`- "gatk4":`). Bulk edits with regexes must match quoted and unquoted keys, then count the edited files against the expected list.
 - If a module must be patched, `nf-core modules patch` diffs gitignored files under `modules/nf-core/<m>/tests/` too, so reset them to the pinned SHA first (`git -C ~/.config/nfcore/nf-core/modules show <git_sha>:modules/nf-core/<m>/<file>`) and check that each `.diff` only names the files you meant to change.
 

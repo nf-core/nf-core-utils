@@ -1,6 +1,6 @@
 # Function map: vendored helpers to plugin calls
 
-Signatures below match nf-core-utils 0.7.0 and nf-schema 2.7.2. Check the version you pin with the commands in SKILL.md step 2 before relying on an overload.
+Signatures below match nf-core-utils 1.0 and nf-schema 2.7.2. 1.0 renames nothing from 0.7.0, but `collectVersions()` replaces the deprecated version helpers, and `genomeExistsError()` and `logColours()` are new. Check the version you pin with the commands in SKILL.md step 2 before relying on an overload.
 
 ## Imports
 
@@ -11,8 +11,10 @@ include { checkProfileProvided } from 'plugin/nf-core-utils'
 include { completionEmail      } from 'plugin/nf-core-utils'
 include { completionSummary    } from 'plugin/nf-core-utils'
 include { dumpParametersToJSON } from 'plugin/nf-core-utils'
+include { genomeExistsError    } from 'plugin/nf-core-utils'
 include { getWorkflowVersion   } from 'plugin/nf-core-utils'
 include { imNotification       } from 'plugin/nf-core-utils'
+include { logColours           } from 'plugin/nf-core-utils'
 include { paramsHelp           } from 'plugin/nf-schema'
 include { paramsSummaryLog     } from 'plugin/nf-schema'
 include { paramsSummaryMap     } from 'plugin/nf-schema'
@@ -23,10 +25,10 @@ include { validateParameters   } from 'plugin/nf-schema'
 In `main.nf` / `workflows/<pipeline>.nf`, as needed:
 
 ```groovy
+include { collectVersions        } from 'plugin/nf-core-utils'
 include { getGenomeAttribute     } from 'plugin/nf-core-utils'
 include { methodsDescriptionText } from 'plugin/nf-core-utils'
 include { paramsSummaryMultiqc   } from 'plugin/nf-core-utils'
-include { softwareVersionsToYAML } from 'plugin/nf-core-utils'
 ```
 
 ## UTILS_NEXTFLOW_PIPELINE
@@ -106,14 +108,24 @@ completionSummary(monochrome_logs)
 imNotification(summary_params, hook_url)
 ```
 
+The flag arguments (`plaintext_email`, `monochrome_logs`) take a Boolean or the text `true` or `false`, so values set on the command line work.
+
+Keep `assets/email_template.html` and `assets/email_template.txt`: in 1.0 the plugin renders the pipeline's own email templates and does not bundle defaults (nf-core/nf-core-utils#118). Delete `assets/sendmail_template.txt`, which the plugin no longer uses.
+
 ## Local helpers in main.nf / workflows
 
-| Local helper                                                             | Plugin call                                                                                                       |
-| ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------- |
-| `def getGenomeAttribute(attribute)`                                      | `getGenomeAttribute('fasta')`                                                                                     |
-| `softwareVersionsToYAML(ch_versions)`                                    | `softwareVersionsToYAML(softwareVersions: channel.topic("versions"), nextflowVersion: workflow.nextflow.version)` |
-| `def paramsSummaryMultiqc(summary_params)`                               | `paramsSummaryMultiqc(summary_params)`                                                                            |
-| `def methodsDescriptionText(mqc_methods_yaml)` with empty tool citations | `methodsDescriptionText(mqc_methods_yaml.toString())`                                                             |
-| `processVersionsFromFile` (rnavar#233 era)                               | replaced by `softwareVersionsToYAML(softwareVersions: ...)` from 0.4.0                                            |
+| Local helper                                                             | Plugin call                                                                                                  |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------ |
+| `def getGenomeAttribute(attribute)`                                      | `getGenomeAttribute('fasta')`                                                                                |
+| `def genomeExistsError()`                                                | `genomeExistsError()`, beta: its arguments may change in a minor release, and it logs a warning once per run |
+| `def logColours(monochrome_logs)`                                        | `logColours(monochrome_logs)`                                                                                |
+| `softwareVersionsToYAML(ch_versions)`                                    | `channel.topic('versions').mix(ch_versions).toList().map { entries -> collectVersions(entries) }`            |
+| `def paramsSummaryMultiqc(summary_params)`                               | `paramsSummaryMultiqc(summary_params)`                                                                       |
+| `def methodsDescriptionText(mqc_methods_yaml)` with empty tool citations | `methodsDescriptionText(mqc_methods_yaml, [:], [tool_citations: '', tool_bibliography: ''])`                 |
+| `processVersionsFromFile` (rnavar#233 era)                               | `collectVersions(...)`                                                                                       |
+
+`collectVersions(Object input, Object nextflowVersion = null)` takes one collected list of topic tuples, records from typed processes, `versions.yml` paths (local or remote) and YAML strings, and returns one YAML string with the `Workflow` block last. Collect the channel first, then name and store the file in the pipeline as before. `softwareVersionsToYAML()`, `processVersionsFromFile()`, `processVersionsFromTopic()` and `processMixedVersionSources()` still work in 1.0 but are deprecated, log a warning, and are removed in 2.0.
+
+`methodsDescriptionText()` takes the template as a `Path` or a path string. Its defaults for `tool_citations` and `tool_bibliography` are `No tools used in the workflow.` and `No bibliography entries found.`; pass the `meta` map above to keep the template's empty strings.
 
 `toolCitationText()` / `toolBibliographyText()` template stubs can be deleted when they are still the unfilled template versions. Filling citations from module `meta.yml` (`citationsOnTheFly`) is a separate change, see `citations.md`.
