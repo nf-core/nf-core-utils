@@ -154,15 +154,11 @@ workflow {
     )
     def references = getReferences(
         schema: schema,
-        rows: reference_path ? samplesheetToList(reference_path, schema, unrecognisedHeaders: 'skip') : null,
+        rows: reference_path ? samplesheetToList(reference_path, schema) : null,
         params: params,
     )
 }
 ```
-
-:::note{title="nf-schema 3.1.0"}
-The `unrecognisedHeaders` option of `samplesheetToList()` needs nf-schema 3.1.0 or later, which requires Nextflow 26.04 or later. On Nextflow 25.10, leave it out: unrecognised datasheet columns are then logged at the `validation.logging.unrecognisedHeaders` level.
-:::
 
 Resolve references once, during pipeline initialisation, and pass the values to workflows as inputs. A `params.x = ...` assignment inside a workflow does not reach included files or config closures.
 
