@@ -5,7 +5,7 @@ locked = true
 java = "temurin-21"
 "github:nextflow-io/nextflow" = { version = "26.10.6", asset_pattern = "nextflow", bin = "nextflow" }
 "github:askimed/nf-test" = "v0.9.5"
-uv = "0.13.7"
+uv = "0.13.13"
 
 # Match CI snapshots. false unsets AGENT and CLAUDECODE: they turn on Nextflow agent mode,
 # which NXF_AGENT_MODE cannot override before 26.10.
