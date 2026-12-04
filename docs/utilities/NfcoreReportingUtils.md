@@ -50,7 +50,7 @@ include { MULTIQC              } from './modules/local/multiqc'
 
 params {
     input: Path
-    outdir: Path
+    outdir: String
     genome: String?
 }
 

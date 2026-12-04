@@ -154,7 +154,7 @@ workflow {
     )
     def references = getReferences(
         schema: schema,
-        rows: reference_path ? samplesheetToList(reference_path, schema, unrecognisedHeaders: 'skip') : null,
+        rows: reference_path ? samplesheetToList(reference_path, schema) : null,
         params: params,
     )
 }
