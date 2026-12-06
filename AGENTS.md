@@ -1,34 +1,11 @@
 # AGENTS.md
 
-Guide for autonomous contributors (LLMs and humans).
+`nf-core-utils` is a Nextflow plugin. Pipelines call the `@Function` methods of `NfUtilsExtension`, which delegate to the classes beside it.
 
-## Mission
+Run `mise run test` and the prek hooks before you finish, and fix what they report. They check the exported API, beta marks, changelog format, snapshots and this file, so none of that is repeated here. What they cannot check:
 
-- Keep `nf-core-utils` stable, testable, and backwards compatible.
-- Prefer small, reviewable changes with clear intent.
-
-## Fast Start
-
-1. Read `README.md`, `CLAUDE.md`, and `ARCHITECTURE.md`.
-2. Check active plans in `docs/exec-plans/active/`.
-3. Run:
-   - `mise install`
-   - `mise run assemble`
-   - `mise run test`
-
-## Guardrails
-
-- Do not break public `@Function` behavior without migration notes.
-- Add/update tests for any functional change.
-- No tautological tests or checks. A test must be able to fail when the behavior is
-  wrong: do not assert a stub's own return value, restate the implementation, or
-  re-check a setting that the platform already enforces.
-- Update docs when behavior or API shape changes.
-- Avoid adding dependencies without documenting rationale in `docs/adr/`.
-
-## Definition of Done
-
-- Code compiles.
-- Relevant tests pass.
-- Changelog/docs updated.
-- Risk notes captured in the matching plan/spec if applicable.
+- A test must be able to fail when the behavior is wrong. Do not assert a stub's own return value, restate the implementation, or re-check a setting the platform enforces.
+- A user-visible change gets a `CHANGELOG.md` line under `## [Unreleased]` and an update to the function's page in `docs/`.
+- Regenerate a validation snapshot only for an expected behavior change, and read its diff before you commit it.
+- Never publish, tag or dispatch `.github/workflows/release.yml` without the maintainer's go-ahead for that exact version.
+- After changing `[tools]` in `mise.toml`, run `MISE_LOCKED=0 mise lock`.
