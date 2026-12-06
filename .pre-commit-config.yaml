@@ -26,6 +26,12 @@ repos:
         language: python
         pass_filenames: false
         files: '\.snap$'
+      - id: agent-text
+        name: Keep agent instructions small and true
+        entry: scripts/hooks/check_agent_text.py
+        language: python
+        files: '(^|/)(AGENTS|CLAUDE)\.md$|^\.agents/|^mise\.toml$|^\.cursor|^GEMINI\.md$'
+        pass_filenames: false
       - id: ast-grep
         name: ast-grep (Keep a Changelog format)
         entry: bash -c 'ast-grep test --skip-snapshot-tests && ast-grep scan'
