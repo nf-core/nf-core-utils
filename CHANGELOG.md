@@ -53,6 +53,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Fixed `completionEmail()` ignoring the email templates of a pipeline on a remote file system ([#139](https://github.com/nf-core/nf-core-utils/pull/139)).
 - Fixed `generateYamlFromEvalSyntax()` rejecting an `includeWorkflow` flag given on the command line: it now accepts `true`/`false` text ([#140](https://github.com/nf-core/nf-core-utils/pull/140)).
 - Fixed `imNotification()`, `generateModuleToolCitation()`, `convertMetaYamlToTopicFormat()`, `getCitation()` and `processVersionsFromFile()` ignoring a file on a remote file system given as a `Path` or a URI string such as `s3://...` ([#141](https://github.com/nf-core/nf-core-utils/pull/141)).
+- `citationsOnTheFly()` and `filterCitationsByTools()` match a tool whose versions name the conda package, such as `bioconductor-edger`, to its `meta.yml` tool key, such as `edgeR`, without case or the `bioconductor-` or `r-` prefix ([#151](https://github.com/nf-core/nf-core-utils/issues/151)).
 
 ## [0.7.0] - 2026-10-30
 

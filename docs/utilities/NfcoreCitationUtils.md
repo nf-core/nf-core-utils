@@ -73,7 +73,7 @@ Map citationsOnTheFly(List topicVersions, List metaFilePaths, List<String> extra
 - `Map`: Citations keyed by tool name (`[citation: ..., bibliography: ..., info: ..., version: ...]`), restricted to tools that ran. `info` is the `meta.yml` tool map, without a `doi` that is not a bare DOI, and `version` the version from the `versions` topic; [`citationOutputs()`](#citation-outputs-html-bibtex-and-csl-json) reads them.
 
 :::note{title="Tool-name matching"}
-Tool names from the `versions` topic are matched against `meta.yml` tool keys **exactly first, then case-insensitively** (so `FastQC` lines up with `fastqc`). A tool that ran but has no matching `meta.yml` citation entry is logged as a warning — add it to that module's `meta.yml` `tools:` section to silence it.
+Tool names from the `versions` topic are matched against `meta.yml` tool keys **exactly first, then case-insensitively** (so `FastQC` lines up with `fastqc`), **then also without a conda `bioconductor-` or `r-` package prefix** (so `bioconductor-edger` lines up with `edgeR`, with its version). A tool that ran but has no matching `meta.yml` citation entry is logged as a warning — add it to that module's `meta.yml` `tools:` section to silence it.
 :::
 
 **Pipeline Integration:**
