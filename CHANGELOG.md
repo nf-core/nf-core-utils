@@ -21,6 +21,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- Citations of a tool without a `homepage` link to its `documentation`, else its `tool_dev_url`, before falling back to its `description` ([#152](https://github.com/nf-core/nf-core-utils/issues/152)).
 - Release approval now comes from the `plugin-release` environment's required reviewers: the workflow no longer checks team membership or needs `RELEASE_MEMBERS_READ_TOKEN`, and relies on that environment's settings ([ADR-0002](docs/adr/0002-release-approval-through-environment-reviewers.md)).
 - Replaced prettier with oxfmt in the pre-commit hooks.
 - Bibliography lists render a publication once when several tools share it.

@@ -38,23 +38,26 @@ Two functions cover the flow:
 **Description:**
 Builds a citations map for **only the tools that ran**, by intersecting the `versions` topic (what executed) with citations parsed from the supplied `meta.yml` files (the citation source). The returned map plugs directly into [`citationOutputs()`](#citation-outputs-html-bibtex-and-csl-json).
 
-Each **short citation** is formatted for a methods paragraph — `tool (version, Author (year))` — with the version taken from the `versions` topic and the author/year from `meta.yml`. The reference segment degrades gracefully: short author + year → `doi: …` → homepage url → description. So richer `meta.yml` files produce richer citations. `processCitationsFromTopic()`, `generateModuleToolCitation()` and `autoToolCitationText()` use the same short citation, without the version segment:
+Each **short citation** is formatted for a methods paragraph — `tool (version, Author (year))` — with the version taken from the `versions` topic and the author/year from `meta.yml`. The reference segment degrades gracefully: short author + year → `doi: …` → url (`homepage`, else `documentation`, else `tool_dev_url`) → description. So richer `meta.yml` files produce richer citations. `processCitationsFromTopic()`, `generateModuleToolCitation()` and `autoToolCitationText()` use the same short citation, without the version segment:
 
-!!! note "HTML output"
-Short citations are HTML, meant for the MultiQC methods section: the reference links to the DOI (else the homepage) and `et al.` is wrapped in `<em>`. The table below shows the rendered text. Save `tool_citations` to an `.html` file, such as `auto_citations.html`, not a `.txt` file. To reuse a citation in a manuscript, open that file or the MultiQC report in a browser and copy the rendered text. Pasting the HTML source without formatting does not remove literal tags.
+:::note{title="HTML output"}
+Short citations are HTML, meant for the MultiQC methods section: the reference links to the DOI (else the url) and `et al.` is wrapped in `<em>`. The table below shows the rendered text. Save `tool_citations` to an `.html` file, such as `auto_citations.html`, not a `.txt` file. To reuse a citation in a manuscript, open that file or the MultiQC report in a browser and copy the rendered text. Pasting the HTML source without formatting does not remove literal tags.
+:::
 
-!!! info "Harvard style"
+:::info{title="Harvard style"}
 Short citations follow the Harvard style recommended by [nf-core/modules](https://github.com/nf-core/modules/blob/master/modules/meta-schema.json) for `meta.yml` author fields: `Last, F. M.` for author names, with `Author (year)` for single authors and `Author et al. (year)` for multiple.
 For example, `Andrews, S.` renders as `Andrews (2010)`, while `van der Walt, S.` preserves the full surname. Legacy `Last Initials` author lists remain supported, including flat `author`/`year` metadata when no `publication` object is present.
+:::
 
-| `meta.yml` fields present                           | Short citation                                       |
-| --------------------------------------------------- | ---------------------------------------------------- |
-| `publication.author`, `publication.year`            | `fastqc (0.12.1, Andrews (2010))`                    |
-| `publication.author` (multiple), `publication.year` | `samtools (1.21, Danecek et al. (2021))`             |
-| `doi` only                                          | `multiqc (1.21, doi: 10.1093/bioinformatics/btw354)` |
-| `homepage` only                                     | `seqtk (1.4, https://github.com/lh3/seqtk)`          |
+| `meta.yml` fields present                           | Short citation                                                      |
+| --------------------------------------------------- | ------------------------------------------------------------------- |
+| `publication.author`, `publication.year`            | `fastqc (0.12.1, Andrews (2010))`                                   |
+| `publication.author` (multiple), `publication.year` | `samtools (1.21, Danecek et al. (2021))`                            |
+| `doi` only                                          | `multiqc (1.21, doi: 10.1093/bioinformatics/btw354)`                |
+| `homepage` only                                     | `seqtk (1.4, https://github.com/lh3/seqtk)`                         |
+| `documentation` only                                | `gunzip (1.13, https://www.gnu.org/software/gzip/manual/gzip.html)` |
 
-The full `bibliography` entry includes author, year, title and source when available, followed by a DOI link or, when `doi` is empty or not a bare DOI (logged as a warning), the homepage link. This applies to both nested publication metadata and legacy flat fields.
+The full `bibliography` entry includes author, year, title and source when available, followed by a DOI link or, when `doi` is empty or not a bare DOI (logged as a warning), the url link. This applies to both nested publication metadata and legacy flat fields.
 
 **Function Signature:**
 

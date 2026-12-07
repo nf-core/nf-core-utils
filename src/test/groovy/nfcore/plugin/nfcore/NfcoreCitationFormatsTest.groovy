@@ -132,6 +132,19 @@ class NfcoreCitationFormatsTest extends Specification {
         shortCitation([:]) == 'tool'
     }
 
+    @Issue('https://github.com/nf-core/nf-core-utils/issues/152')
+    def "a tool without a homepage is cited with its documentation, else its tool_dev_url, before its description"() {
+        given:
+        def docs = 'https://www.gnu.org/software/gzip/manual/gzip.html'
+        def dev = 'https://git.savannah.gnu.org/cgit/gzip.git'
+
+        expect:
+        shortCitation([documentation: docs, tool_dev_url: dev, description: 'A tool'], '1.13') == "tool (1.13, <a href='${docs}'>${docs}</a>)"
+        shortCitation([tool_dev_url: dev, description: 'A tool'], '1.13') == "tool (1.13, <a href='${dev}'>${dev}</a>)"
+        shortCitation([homepage: 'https://www.gnu.org/software/gzip/', documentation: docs]) == "tool (<a href='https://www.gnu.org/software/gzip/'>https://www.gnu.org/software/gzip/</a>)"
+        NfcoreCitationFormats.bibliography(NfcoreCitationFormats.referenceOf('tool', [documentation: docs])) == "<li>tool. <a href='${docs}'>${docs}</a>.</li>"
+    }
+
     def "shortCitation omits the version segment when no version is known"() {
         expect:
         shortCitation([publication: [author: 'Andrews S', year: 2010]]) == 'tool (Andrews (2010))'
