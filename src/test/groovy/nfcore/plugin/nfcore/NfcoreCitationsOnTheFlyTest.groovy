@@ -5,6 +5,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
 import nextflow.Session
 import org.slf4j.LoggerFactory
+import spock.lang.Issue
 import spock.lang.Specification
 import spock.lang.TempDir
 
@@ -190,6 +191,43 @@ class NfcoreCitationsOnTheFlyTest extends Specification {
         result.containsKey('fastqc')
         !result.containsKey('samtools') // present in meta.yml but did not run
         result.fastqc.citation.contains('fastqc')
+    }
+
+    @Issue('https://github.com/nf-core/nf-core-utils/issues/151')
+    def "citationsOnTheFly cites tools whose versions name the conda package, with the version"() {
+        given:
+        def meta = tempDir.resolve('meta.yml')
+        meta.text = '''\
+            tools:
+              - edgeR:
+                  doi: "10.1093/bioinformatics/btp616"
+              - DEXSeq:
+                  doi: "10.1101/gr.133744.111"
+              - IsoformSwitchAnalyzeR:
+                  doi: "10.1093/bioinformatics/btz247"
+              - r-base:
+                  homepage: "https://www.r-project.org/"
+              - base:
+                  homepage: "https://example.org/base"
+            '''.stripIndent()
+        def topicVersions = [
+            ['EDGER', 'bioconductor-edger', '4.2.0'],
+            ['DEXSEQ', 'bioconductor-dexseq', '1.50.0'],
+            ['SWITCH', 'bioconductor-isoformswitchanalyzer', '2.4.0'],
+            ['R', 'r-base', '4.4.1'],
+        ]
+
+        when:
+        def result = NfcoreCitationUtils.citationsOnTheFly(topicVersions, [meta])
+
+        then: 'conda package names match meta.yml tool keys, which keep their own names'
+        result.keySet() == ['DEXSeq', 'IsoformSwitchAnalyzeR', 'edgeR', 'r-base'] as Set
+        result.edgeR.version == '4.2.0'
+        result.DEXSeq.version == '1.50.0'
+        result.IsoformSwitchAnalyzeR.version == '2.4.0'
+
+        and: 'an exact name still wins over a name without the prefix'
+        result['r-base'].version == '4.4.1'
     }
 
     // --- Publication-style short citations (version + short author) ---
