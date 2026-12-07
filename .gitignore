@@ -20,3 +20,6 @@ validation_results/
 # Personal mise overrides
 mise.local.toml
 mise.local.lock
+
+# Python
+__pycache__/

@@ -30,7 +30,7 @@ The `release` and `dry_run` jobs run in `plugin-release`, so GitHub holds them f
 approval. They run only if `authorize` succeeded in the **current run attempt**:
 rerunning only a failed job cannot reuse an earlier attempt's authorization, so use
 **Re-run all jobs**. A rerun still follows the partial-release recovery checks in the
-README; a registry version is never published twice. `dry_run: true` waits for the
+[release guide](releasing.md#when-a-release-fails); a registry version is never published twice. `dry_run: true` waits for the
 same approval and publishes nothing.
 
 Store `NPR_API_KEY` only as a `plugin-release` environment secret, so it is released

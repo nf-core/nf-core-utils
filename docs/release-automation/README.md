@@ -58,7 +58,7 @@ tag/GitHub-release/registry uniqueness checks, build/unit/E2E gates, SHA-512
 checksum, fresh-cache download validation, exact-commit tag, evidence artifact,
 and docs dispatch. Neither CI completion nor a dispatch HTTP success means that
 publication or documentation succeeded. Follow [the existing release and recovery
-instructions](../../README.md#publish-a-release); inspect the release run, separate
+instructions](../releasing.md); inspect the release run, separate
 docs run, and resulting website PR status before claiming completion.
 
 Concurrency serializes candidates, and existing-run inspection reduces duplicate
@@ -112,7 +112,7 @@ No implicit `GITHUB_TOKEN`, website bot, app, or user allowlist is proposed.
 
 Rollback before activation is deletion of these proposal files. After a separately
 approved activation, disable the entry point first and revoke its dispatch token;
-preserve published packages/tags and use README partial-release recovery. Code
+preserve published packages/tags and use the partial-release recovery in [docs/releasing.md](../releasing.md#when-a-release-fails). Code
 rollback cannot unpublish a registry version or undo a leaked credential.
 
 ## Local verification

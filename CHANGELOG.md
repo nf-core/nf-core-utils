@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The release process lives in [docs/releasing.md](docs/releasing.md). `mise run release-prep <version>` sets the version in `build.gradle`, every validation pin and the changelog; `release.yml` and release-prep pull requests check those files with the same script, which now covers the `citations-remote-modules` pin.
 - Release approval now comes from the `plugin-release` environment's required reviewers: the workflow no longer checks team membership or needs `RELEASE_MEMBERS_READ_TOKEN`, and relies on that environment's settings ([ADR-0002](docs/adr/0002-release-approval-through-environment-reviewers.md)).
 - Replaced prettier with oxfmt in the pre-commit hooks.
 - Bibliography lists render a publication once when several tools share it.
