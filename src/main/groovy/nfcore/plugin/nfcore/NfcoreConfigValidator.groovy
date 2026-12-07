@@ -120,7 +120,7 @@ class NfcoreConfigValidator {
      */
     static void validateConfig(PipelineExecutionContext ctx) {
         checkProfileAndArgs(ctx.profile, [], true)
-        checkConfigProvided(ctx.projectName, ctx.profile, ctx.configFiles)
+        checkConfigProvided(ctx.pipelineName(), ctx.profile, ctx.configFiles)
     }
 
     /**

@@ -31,7 +31,7 @@ class ValidationAdapter {
     }
 
     boolean checkConfigProvided() {
-        return NfcoreConfigValidator.checkConfigProvided(ctx.projectName, ctx.profile, ctx.configFiles)
+        return NfcoreConfigValidator.checkConfigProvided(ctx.pipelineName(), ctx.profile, ctx.configFiles)
     }
 
     /**
