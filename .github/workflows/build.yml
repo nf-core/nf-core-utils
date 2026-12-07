@@ -28,6 +28,20 @@ jobs:
       - name: Run tests
         run: mise run test
 
+      - name: Check release preparation
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: |
+          python3 -m unittest discover -s scripts/release
+          # A pull request that changes the plugin version is a release-prep PR:
+          # run the release workflow's file checks now rather than at dispatch.
+          [[ -n "$BASE_REF" ]] || exit 0
+          git fetch --quiet --depth=1 origin "$BASE_REF"
+          version() { sed -n "s/^version = '\(.*\)'$/\1/p"; }
+          new=$(version < build.gradle)
+          old=$(git show FETCH_HEAD:build.gradle | version)
+          [[ "$new" == "$old" ]] || python3 scripts/release/prepare_release.py check "$new"
+
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
