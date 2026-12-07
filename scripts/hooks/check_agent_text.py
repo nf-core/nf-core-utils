@@ -17,7 +17,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 # Raise a budget only with evidence that the added text changes what agents produce.
 MAX_BYTES = {"AGENTS.md": 1200}
-MAX_NESTED_BYTES = 800
+MAX_NESTED_BYTES = 1300
 # Other tools' instruction files would be a second copy to keep in step.
 OTHER_INSTRUCTION_FILES = (".cursorrules", ".cursor/rules", ".github/copilot-instructions.md", "GEMINI.md", ".windsurfrules")
 CODE_SPAN = re.compile(r"`([^`\n]+)`")

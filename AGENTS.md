@@ -9,3 +9,5 @@ Run `mise run test` and the prek hooks before you finish, and fix what they repo
 - Regenerate a validation snapshot only for an expected behavior change, and read its diff before you commit it.
 - Never publish, tag or dispatch `.github/workflows/release.yml` without the maintainer's go-ahead for that exact version.
 - After changing `[tools]` in `mise.toml`, run `MISE_LOCKED=0 mise lock`.
+
+Before working on specs or validation workflows, read `src/test/AGENTS.md` or `validation/AGENTS.md`.
