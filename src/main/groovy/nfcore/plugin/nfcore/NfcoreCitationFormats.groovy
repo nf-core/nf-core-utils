@@ -121,10 +121,14 @@ class NfcoreCitationFormats {
         return [author: info.author, year: info.year, title: info.title, source: info.journal]
     }
 
-    /** Reference fields of a tool's meta.yml info: trimmed strings, null when absent. */
+    /**
+     * Reference fields of a tool's meta.yml info: strings on one line, null when absent.
+     * A line break would end the YAML block that the MultiQC methods template puts
+     * the citations in, so runs of whitespace become one space.
+     */
     static Map referenceOf(String tool, Map info, Object version = null) {
         def pub = publicationOf(info)
-        def str = { it?.toString()?.trim() ?: null }
+        def str = { it?.toString()?.replaceAll(/\s+/, ' ')?.trim() ?: null }
         return [
             tool       : tool,
             article    : pub.title && pub.source,

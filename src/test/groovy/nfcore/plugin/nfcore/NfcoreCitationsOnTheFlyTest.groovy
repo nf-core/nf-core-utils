@@ -5,6 +5,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
 import nextflow.Session
 import org.slf4j.LoggerFactory
+import spock.lang.Issue
 import spock.lang.Specification
 import spock.lang.TempDir
 
@@ -353,6 +354,67 @@ class NfcoreCitationsOnTheFlyTest extends Specification {
 
         cleanup:
         nextflow.Nextflow.metaClass.static.getSession = originalSession
+    }
+
+    @Issue('https://github.com/nf-core/nf-core-utils/issues/152')
+    def "meta.yml text with line breaks keeps the MultiQC methods YAML valid"() {
+        given:
+        def meta = tempDir.resolve('meta.yml')
+        meta.text = 'tools:\n  - gunzip:\n' + tool.stripIndent().readLines().collect { "      ${it}" }.join('\n') + '\n'
+        def template = tempDir.resolve('methods_description_template.yml')
+        template.text = '''\
+            id: "methods-description"
+            data: |
+              <p>${tool_citations}</p>
+              <ul>
+                ${tool_bibliography}
+              </ul>
+            '''.stripIndent()
+        def mockSession = Mock(Session) {
+            getManifest() >> Mock(nextflow.config.Manifest) { toMap() >> [:] }
+            getWorkflowMetadata() >> Mock(nextflow.script.WorkflowMetadata) { toMap() >> [:] }
+        }
+        def originalSession = nextflow.Nextflow.metaClass.static.getSession
+        nextflow.Nextflow.metaClass.static.getSession = { -> mockSession }
+
+        when:
+        def citations = NfcoreCitationUtils.citationsOnTheFly([['GUNZIP', 'gunzip', '1.13']], [meta])
+        def methods = new org.yaml.snakeyaml.Yaml().load(NfcoreCitationUtils.citationOutputs(citations, ['html'], template).methods_description) as Map
+
+        then:
+        methods.data.contains(expected)
+
+        cleanup:
+        nextflow.Nextflow.metaClass.static.getSession = originalSession
+
+        where:
+        tool << [
+            '''\
+            description: |
+              gzip is a file format
+              and a software application.
+            ''',
+            '''\
+            publication:
+              author: |
+                Smith J,
+                Jones B
+              year: 2020
+            ''',
+            '''\
+            publication:
+              author: Smith J
+              title: |
+                A long
+                title
+              source: J
+            ''',
+        ]
+        expected << [
+            'gunzip (1.13, gzip is a file format and a software application.)',
+            'gunzip (1.13, Smith <em>et al.</em> (2020))',
+            '<li>Smith J. A long title. J.</li>',
+        ]
     }
 
     def "citationOutputs rejects a template without the html format"() {
