@@ -1,0 +1,68 @@
+# The functions pipelines can include from 'plugin/nf-core-utils', checked by PublicApiContractTest.
+# stable: covered by Semantic Versioning. beta: may change in a minor release (ADR-0003).
+# deprecated: still works, removed in the next major release.
+
+stable autoToolBibliographyText(): String
+stable autoToolBibliographyText(List): String
+stable autoToolCitationText(): String
+stable autoToolCitationText(List): String
+stable checkCondaChannels(): boolean
+stable checkConfigProvided(): boolean
+stable checkProfileProvided(List): void
+stable checkProfileProvided(List, Object): void
+stable citationOutputs(Map): Map
+stable citationOutputs(Map, List): Map
+stable citationOutputs(Map, List, Object): Map
+stable citationsOnTheFly(List, List): Map
+stable citationsOnTheFly(List, List, List): Map
+stable collectCitationsFromFiles(List): Map
+stable collectVersions(Object): String
+stable collectVersions(Object, Object): String
+stable completionEmail(Map, String, String, Object, String, Object, List): void
+stable completionSummary(Object): void
+stable convertLegacyYamlToEvalSyntax(String): List
+stable convertLegacyYamlToEvalSyntax(String, String): List
+stable convertMetaYamlToTopicFormat(String): List
+stable convertMetaYamlToTopicFormat(String, String): List
+stable dumpParametersToJSON(String, Map): void
+stable generateCitationReport(List): Map
+stable generateCitationReport(List, Object): Map
+stable generateComprehensiveReport(List): Map
+stable generateComprehensiveReport(List, List): Map
+stable generateComprehensiveReport(List, List, List): Map
+stable generateComprehensiveReport(List, List, List, Object): Map
+stable generateModuleToolCitation(Object): Map
+stable generateVersionReport(List): Map
+stable generateVersionReport(List, List): Map
+stable generateYamlFromEvalSyntax(List): String
+stable generateYamlFromEvalSyntax(List, Object): String
+beta genomeExistsError(String): void
+stable getCitation(Object): List
+stable getGenomeAttribute(String): Object
+deprecated getReferenceAttribute(Map): Object
+deprecated getReferenceMetadata(Map): Map
+beta getReferenceNames(Map): List
+stable getReferencePath(Map): String
+beta getReferences(Map): Map
+stable getWorkflowVersion(): String
+stable getWorkflowVersion(String): String
+stable getWorkflowVersion(String, String): String
+stable imNotification(Map, String): void
+stable logColours(): Map
+stable logColours(Object): Map
+stable methodsDescriptionText(Object): String
+stable methodsDescriptionText(Object, Map): String
+stable methodsDescriptionText(Object, Map, Map): String
+stable paramsSummaryMultiqc(Map): String
+stable processCitationsFromFile(List): Map
+stable processCitationsFromTopic(List): Map
+stable processMixedCitationSources(List, List): Map
+deprecated processMixedVersionSources(List, List): String
+deprecated processVersionsFromFile(List): String
+deprecated processVersionsFromTopic(List): String
+deprecated softwareVersionsToYAML(Object): Object
+deprecated softwareVersionsToYAML(Object, Map): Object
+stable toolBibliographyText(Map): String
+stable toolCitationText(Map): String
+stable toolsFromVersionsTopic(List): List
+stable workflowVersionToChannel(): List
