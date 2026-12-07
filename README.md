@@ -106,7 +106,7 @@ Gradle cache; run `mise run validate` for end-to-end validation.
 The plugin can be tested without a local Nextflow installation:
 
 1. Build and install the plugin to your local Nextflow installation: `mise run install`
-2. Run a pipeline with the plugin: `mise exec -- nextflow run hello -plugins nf-core-utils@0.1.0`
+2. Run a pipeline with the plugin, at the `version` set in `build.gradle`: `mise exec -- nextflow run hello -plugins nf-core-utils@<version>`
 
 ## Publish a release
 

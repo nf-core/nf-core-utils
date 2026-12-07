@@ -20,7 +20,7 @@ These functions replace those previously found in the `utils_nextflow_pipeline` 
 
 Let's start by importing the essential functions into your pipeline:
 
-```nextflow title="main.nf" hl_lines="3"
+```nextflow title="main.nf" {3}
 #!/usr/bin/env nextflow
 
 include { getWorkflowVersion; dumpParametersToJSON; checkCondaChannels } from 'plugin/nf-core-utils'
