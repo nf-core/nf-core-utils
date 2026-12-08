@@ -26,6 +26,12 @@ class PublicApiContractTest extends Specification {
         .findAll { it.fileName.toString() ==~ /(Nf|Nextflow|References).*\.md/ }
         .collect { it.text }
     static final String CHANGELOG = ROOT.resolve('CHANGELOG.md').text
+    // The website renders the `:::` form; MkDocs-style `!!!` is still accepted
+    static final List<String> BETA_ADMONITIONS = ['!!! warning "Beta"', ':::warning{title="Beta"}']
+
+    static boolean hasBetaAdmonition(String section) {
+        BETA_ADMONITIONS.any { section.contains(it) }
+    }
 
     static List<String> betaFunctions() {
         (EXTENSION =~ /log\.warn1\("(\w+)\(\) is beta: its arguments and output may change in a minor release"\)/).collect { it[1] }
@@ -60,7 +66,7 @@ class PublicApiContractTest extends Specification {
     def 'beta function #name is marked in the docs and the changelog'() {
         expect: 'a docs section that names the function and opens with the beta admonition'
         USER_DOCS.any { doc ->
-            doc.split(/(?m)^#{2,4} /).any { it.contains("${name}(") && it.contains('!!! warning "Beta"') }
+            doc.split(/(?m)^#{2,4} /).any { it.contains("${name}(") && hasBetaAdmonition(it) }
         }
 
         and: 'a changelog entry that starts with `Beta:` and names the function'
@@ -74,7 +80,7 @@ class PublicApiContractTest extends Specification {
         given:
         def beta = betaFunctions()
         def stale = USER_DOCS.collectMany { doc ->
-            doc.split(/(?m)^#{2,4} /).findAll { it.contains('!!! warning "Beta"') && !beta.any { name -> it.contains("${name}(") } }
+            doc.split(/(?m)^#{2,4} /).findAll { hasBetaAdmonition(it) && !beta.any { name -> it.contains("${name}(") } }
                 .collect { it.readLines().first() }
         }
 
