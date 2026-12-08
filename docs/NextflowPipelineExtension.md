@@ -16,11 +16,15 @@ These functions replace those previously found in the `utils_nextflow_pipeline` 
 
 ## 2. Getting Started
 
+:::note{title="Strict syntax"}
+The examples on this page with a `params {}` block or an `onComplete:`/`onError:` section use the Nextflow strict syntax. It is the default from Nextflow 26.04. On 25.10, the plugin's minimum line, enable it with `export NXF_SYNTAX_PARSER=v2`.
+:::
+
 ### 2.1. Basic Import
 
 Let's start by importing the essential functions into your pipeline:
 
-```nextflow title="main.nf" hl_lines="3"
+```nextflow title="main.nf" {3}
 #!/usr/bin/env nextflow
 
 include { getWorkflowVersion; dumpParametersToJSON; checkCondaChannels } from 'plugin/nf-core-utils'

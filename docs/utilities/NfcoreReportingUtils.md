@@ -22,6 +22,10 @@ Structured reporting solves these challenges by consolidating information into s
 
 ## Available Functions
 
+:::note{title="Strict syntax"}
+The examples on this page with a `params {}` block or an `onComplete:`/`onError:` section use the Nextflow strict syntax. It is the default from Nextflow 26.04. On 25.10, the plugin's minimum line, enable it with `export NXF_SYNTAX_PARSER=v2`.
+:::
+
 ### `paramsSummaryMultiqc()`
 
 **Description:**  
