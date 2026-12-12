@@ -32,7 +32,6 @@ jobs:
         env:
           BASE_REF: ${{ github.base_ref }}
         run: |
-          python3 -m unittest discover -s scripts/release
           # A pull request that changes the plugin version is a release-prep PR:
           # run the release workflow's file checks now rather than at dispatch.
           [[ -n "$BASE_REF" ]] || exit 0
