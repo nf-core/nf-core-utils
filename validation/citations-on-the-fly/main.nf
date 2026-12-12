@@ -35,7 +35,7 @@ workflow {
     )
 
     // Create sample data
-    samples = Channel.of('sample1', 'sample2', 'sample3')
+    samples = channel.of('sample1', 'sample2', 'sample3')
 
     // Run processes - each emits its version to the `versions` topic when it runs
     fastqc_out = FASTQC(samples)

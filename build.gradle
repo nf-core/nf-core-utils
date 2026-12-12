@@ -21,6 +21,10 @@ dependencies {
 }
 
 test {
+    // PublicApiContractTest and ArchitectureRulesTest read these files
+    inputs.files('CHANGELOG.md', 'build.gradle')
+    inputs.dir('docs')
+    inputs.dir('src')
     def isAgent = ['CLAUDECODE', 'REPL_ID', 'AGENT'].any { System.getenv(it) }
     testLogging {
         events = isAgent ? ['failed'] : ['passed', 'skipped', 'failed']
