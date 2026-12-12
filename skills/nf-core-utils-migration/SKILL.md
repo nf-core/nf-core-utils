@@ -128,6 +128,8 @@ Read `references/citations.md` before starting. In short:
 
 - Snapshots: `collectVersions` from the plugin keeps tuple versions as quoted strings, so snapshots that held numeric versions (`1.21` instead of `"1.21"`) change across many files. That is expected; check that only quoting changed.
 - Collect versions so tuples and empty streams survive: collect with `.toList()` and pass the list to `collectVersions`. From 1.0 it reads legacy `versions.yml` paths through their filesystem, so remote work directories work without the `entry instanceof Path ? entry.text : entry` workaround from rnaseq#1977.
+- Inside `workflow.onComplete { }`, `params` is null: keep `PIPELINE_COMPLETION`'s `take:` inputs and pass those to `completionEmail` / `completionSummary`. A handler that reads `params.*` fails, logs `Failed to invoke workflow.onComplete`, and the run still exits 0.
+- If the pipeline filled in its own `toolCitationText()` / `toolBibliographyText()`, pass their output as `tool_citations` / `tool_bibliography` in `methodsDescriptionText`'s `meta` map, or the methods description loses its tools and references.
 - Keep `validateParameters(cast_cli_params: false)` if the vendored `UTILS_NFSCHEMA_PLUGIN` call relied on it; check the old call before inlining.
 - `getWorkflowVersion()` with no arguments reads the manifest version and the run's commit, so it prints the same `v<version>-g<sha>` as the template. Pass `version` and `commitId` only to override them.
 - `methodsDescriptionText` from the plugin takes a `Path` or a `String` path from 1.0; 0.7.0 needed `file.toString()`.
