@@ -34,3 +34,24 @@ jobs:
         with:
           name: test-results
           path: build/test-results
+
+  # A change to the plugin's code brings its test and its changelog entry
+  change-companions:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Test the Python scripts
+        run: |
+          python3 -m unittest discover -s scripts/hooks -v
+          python3 -m unittest discover -s scripts/release -v
+
+      - name: Check that code changes come with a test and a changelog entry
+        env:
+          PR_LABELS: ${{ join(github.event.pull_request.labels.*.name, ',') }}
+          BASE_REF: ${{ github.base_ref }}
+        run: python3 scripts/hooks/check_change_companions.py "origin/$BASE_REF"
