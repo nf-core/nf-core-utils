@@ -18,6 +18,7 @@ that list is not confirmed. Still open: a verified before/after run against an i
 candidate.
 
 Evidence for the current state was gathered on 2026-11-16 against `main` at `f58032f`.
+`.github/release-access.json` was removed with #124 and is mentioned below only as history.
 The `release.yml` and settings facts come from the audit and were not all re-checked
 here. `build.gradle` and every validation pin are at 0.7.0.
 
@@ -116,4 +117,4 @@ the pin loop does not cover.
 2. Will release-record edits (marking a defective release) be allowed while immutable
    releases is disabled and none is planned?
 3. Is a tag ruleset in scope for 1.0, or deferred to the access-control follow-up?
-4. Do you approve G1-G9 and R1-R8 as written?
+4. Do you approve G1-G10 and R1-R8 as written?
