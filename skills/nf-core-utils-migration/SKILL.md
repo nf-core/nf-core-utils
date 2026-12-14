@@ -44,7 +44,7 @@ When you keep an older pin on purpose (for example nf-schema 2.x because 3.x dro
 
 ## 3. Replace the helpers
 
-Use `references/function-map.md` for the call-by-call replacement of each vendored subworkflow and local helper. Pin the plugin in `nextflow.config`:
+Use the [template utilities migration guide](https://github.com/nf-core/nf-core-utils/blob/main/docs/migrations/template-utilities.md) for the call-by-call replacement of each vendored subworkflow and local helper, and `references/function-map.md` for the wiring and non-template helpers it leaves out. Pin the plugin in `nextflow.config`:
 
 ```groovy
 plugins {
