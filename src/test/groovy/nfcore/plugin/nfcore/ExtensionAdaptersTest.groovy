@@ -60,6 +60,33 @@ class ExtensionAdaptersTest extends Specification {
         detachAppender(appender, NfcoreConfigValidator)
     }
 
+    def 'ValidationAdapter.checkConfigProvided names the pipeline by its manifest, as the template does'() {
+        given:
+        def appender = captureLogsFor(NfcoreConfigValidator)
+        def adapter = new ValidationAdapter(new PipelineExecutionContext(
+            workflowName: manifestName,
+            projectName: 'main.nf',
+            profile: 'standard',
+            configFiles: ['nextflow.config']
+        ))
+
+        when:
+        adapter.checkConfigProvided()
+        def warnings = appender.list.findAll { it.level == Level.WARN }*.formattedMessage
+
+        then:
+        warnings.size() == 1
+        warnings[0].startsWith("[${shown}] You are attempting to run the pipeline without any custom configuration!")
+
+        cleanup:
+        detachAppender(appender, NfcoreConfigValidator)
+
+        where:
+        manifestName           || shown
+        'nf-core/testpipeline' || 'nf-core/testpipeline'
+        null                   || 'main.nf'
+    }
+
     @Issue("https://github.com/nf-core/nf-core-utils/issues/66")
     def 'ValidationAdapter.checkProfileProvided checks the profile of the run'() {
         given:

@@ -1,6 +1,6 @@
 # Migrating from the template utilities
 
-This guide is for pipelines built from the nf-core pipeline template that carry their own copies of the template helpers (`getWorkflowVersion`, `dumpParametersToJSON`, `completionEmail`, `getGenomeAttribute` and others) and the `utils_nextflow_pipeline` and `utils_nfcore_pipeline` subworkflows. It replaces those copies with imports from nf-core-utils 1.0. Most call sites keep their shape; a few change, and a few behave differently. Each section below shows the template code, the plugin call, and what differs.
+This guide is for pipelines built from the nf-core pipeline template that carry their own copies of the template helpers (`getWorkflowVersion`, `dumpParametersToJSON`, `completionEmail`, `getGenomeAttribute` and others) and the `utils_nextflow_pipeline`, `utils_nfcore_pipeline` and `utils_nfschema_plugin` subworkflows. It replaces those copies with imports from nf-core-utils 1.0. Most call sites keep their shape; a few change, and a few behave differently. Each section below shows the template code, the plugin call, and what differs.
 
 Pipelines that already load a 0.x release of the plugin should read [Migrating to 1.0](1.0.md) instead.
 
@@ -70,6 +70,42 @@ workflow PIPELINE_INITIALISATION {
 :::note{title="One set of startup messages"}
 Keep the call where the template made it, and call it once, so startup messages appear once.
 :::
+
+### Parameter help, summary and validation
+
+The `UTILS_NFSCHEMA_PLUGIN` wrapper is removed in 1.0. Call the nf-schema functions directly, as nf-core/tools#3870 does in the template. Before:
+
+```nextflow
+UTILS_NFSCHEMA_PLUGIN(workflow, validate_params, null, help, help_full, show_hidden, before_text, after_text, command, null)
+```
+
+After, with `paramsHelp`, `paramsSummaryLog` and `validateParameters` included from `plugin/nf-schema`:
+
+```nextflow
+if (help || help_full) {
+    log.info(paramsHelp(
+        [
+            beforeText: before_text,
+            afterText: after_text,
+            command: command,
+            showHidden: show_hidden,
+            fullHelp: help_full,
+        ],
+        (help instanceof String && help != "true") ? help : "",
+    ))
+    System.exit(0)
+}
+
+log.info(before_text)
+log.info(paramsSummaryLog(workflow))
+log.info(after_text)
+
+if (validate_params) {
+    validateParameters()
+}
+```
+
+These are nf-schema functions, not nf-core-utils ones: their behaviour is unchanged. If the old call passed `cast_cli_params: false` or a parameters schema, pass the same to `validateParameters()`.
 
 ### Workflow version
 
@@ -280,7 +316,7 @@ The template's `toolCitationText()` and `toolBibliographyText()` are hard-coded 
 
 The plugin does not replace these:
 
-- **nf-schema:** `validateParameters`, `paramsHelp`, `paramsSummaryLog`, `paramsSummaryMap`, `samplesheetToList` and the `UTILS_NFSCHEMA_PLUGIN` wrapper.
+- **nf-schema:** `validateParameters`, `paramsHelp`, `paramsSummaryLog`, `paramsSummaryMap` and `samplesheetToList`, now called directly from `plugin/nf-schema` (see above).
 - **Samplesheet checks:** `validateInputSamplesheet` and the endedness check.
 - **Startup control flow:** the `--version` early exit, the help exit, the profile-conditional conda check and the ordering of initialisation.
 - **Completion wiring:** the `email || email_on_fail` guard, the `onError` log and handler registration.
@@ -289,7 +325,7 @@ The plugin does not replace these:
 
 ## Removing the copied code
 
-Once your pipeline calls the plugin, delete the local copies, the `utils_nextflow_pipeline` and `utils_nfcore_pipeline` entries in `modules.json`, and `assets/sendmail_template.txt`. Keep `assets/email_template.html` and `assets/email_template.txt`. Check `nf-core pipelines lint` afterwards. Until nf-core/tools includes nf-core/tools#3870, lint still expects `assets/sendmail_template.txt`: list it under `lint: files_exist:` and `lint: files_unchanged:` in `.nf-core.yml`.
+Once your pipeline calls the plugin, delete the local copies, the `utils_nextflow_pipeline`, `utils_nfcore_pipeline` and `utils_nfschema_plugin` subworkflows and their `modules.json` entries, and `assets/sendmail_template.txt`. Keep `assets/email_template.html` and `assets/email_template.txt`. Check `nf-core pipelines lint` afterwards. Until nf-core/tools includes nf-core/tools#3870, lint still expects `assets/sendmail_template.txt`: list it under `lint: files_exist:` and `lint: files_unchanged:` in `.nf-core.yml`.
 
 ## Verified runs
 
