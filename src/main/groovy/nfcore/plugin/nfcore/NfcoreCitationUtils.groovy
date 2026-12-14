@@ -449,9 +449,11 @@ class NfcoreCitationUtils {
      * Reduce a name-keyed map to only the tools that actually ran.
      *
      * Matching is exact first, then case-insensitive, so versions-topic names
-     * (e.g. "FastQC") line up with meta.yml tool keys (e.g. "fastqc"). Tools that
-     * ran but have no entry are logged so authors can add them. Value-agnostic:
-     * works on formatted-citation maps or raw meta.yml info maps alike.
+     * (e.g. "FastQC") line up with meta.yml tool keys (e.g. "fastqc"), then also
+     * without a conda {@code bioconductor-} or {@code r-} package prefix (e.g.
+     * "bioconductor-edger" and "edgeR"). Tools that ran but have no entry are
+     * logged so authors can add them. Value-agnostic: works on formatted-citation
+     * maps or raw meta.yml info maps alike.
      *
      * @param allCitations Map keyed by tool name (formatted citations or raw info)
      * @param toolsUsed Tool names that executed (e.g. from {@link #toolsFromVersionsTopic})
@@ -461,10 +463,11 @@ class NfcoreCitationUtils {
         if (!allCitations || !toolsUsed) return [:]
 
         def byLowerName = allCitations.collectEntries { name, _entry -> [name.toString().toLowerCase(), name] }
+        def byToolKey = allCitations.collectEntries { name, _entry -> [toolKey(name), name] }
 
         def selected = [:]
         toolsUsed.each { tool ->
-            def key = allCitations.containsKey(tool) ? tool : byLowerName[tool.toString().toLowerCase()]
+            def key = allCitations.containsKey(tool) ? tool : byLowerName[tool.toString().toLowerCase()] ?: byToolKey[toolKey(tool)]
             if (key != null) {
                 selected[key] = allCitations[key]
             } else {
@@ -472,6 +475,14 @@ class NfcoreCitationUtils {
             }
         }
         return selected
+    }
+
+    /**
+     * A tool name without case or a conda {@code bioconductor-} or {@code r-} package
+     * prefix: versions usually name the conda package, meta.yml the tool.
+     */
+    private static String toolKey(Object name) {
+        return name.toString().trim().toLowerCase().replaceFirst(/^(bioconductor|r)-/, '')
     }
 
     /**
@@ -496,13 +507,14 @@ class NfcoreCitationUtils {
      */
     static Map citationsOnTheFly(List topicVersions, List metaFilePaths, List<String> extraTools = []) {
         def toolsUsed = (toolsFromVersionsTopic(topicVersions) + (extraTools ?: [])).unique().sort()
-        def versionByLower = toolVersionsFromTopic(topicVersions)
-            .collectEntries { tool, ver -> [tool.toString().toLowerCase(), ver] }
+        def versions = toolVersionsFromTopic(topicVersions)
+        def versionByLower = versions.collectEntries { tool, ver -> [tool.toString().toLowerCase(), ver] }
+        def versionByToolKey = versions.collectEntries { tool, ver -> [toolKey(tool), ver] }
         def toolInfo = collectToolInfo(metaFilePaths)
         def selected = filterCitationsByTools(toolInfo, toolsUsed)
 
         return selected.collectEntries { tool, info ->
-            def version = versionByLower[tool.toString().toLowerCase()]
+            def version = versionByLower[tool.toString().toLowerCase()] ?: versionByToolKey[toolKey(tool)]
             [(tool): NfcoreCitationFormats.citationEntry(tool.toString(), info as Map, version)]
         }
     }
