@@ -42,6 +42,14 @@ New to nf-core utilities? Begin with the **Configuration & Validation** section 
 
 This section provides a hands-on introduction to the most commonly used nf-core utilities. We'll build from basic imports to a fully-featured pipeline with comprehensive logging and reporting.
 
+To use the plugin, add it to the `plugins` block of your `nextflow.config`, pinned to a [release](https://github.com/nf-core/nf-core-utils/releases). The plugin needs Nextflow 25.10.4 or later.
+
+```groovy title="nextflow.config"
+plugins {
+    id 'nf-core-utils@<version>'
+}
+```
+
 ### 2.1. Your First nf-core Utility
 
 Let's start with the simplest possible example - checking pipeline configuration:
@@ -58,7 +66,7 @@ workflow {
 ```
 
 ```console title="Output"
-N E X T F L O W  ~  version 25.04.0
+N E X T F L O W  ~  version 25.10.4
 Launching `minimal_example.nf` [focused-turing] - revision: abc1234 [main]
 
 WARN: No custom Nextflow configuration detected! Please provide a custom config file or profile.
@@ -69,7 +77,7 @@ INFO: Pipeline started with proper validation!
 
 Let's expand our example to include completion summaries:
 
-```nextflow title="notification_example.nf" hl_lines="3 10-11"
+```nextflow title="notification_example.nf" {3,10-11}
 #!/usr/bin/env nextflow
 
 include { checkConfigProvided; completionSummary } from 'plugin/nf-core-utils'
