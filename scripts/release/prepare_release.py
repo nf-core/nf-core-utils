@@ -1,17 +1,25 @@
 #!/usr/bin/env python3
-"""Prepare or check the files that name a release version.
+"""Prepare or check the files that name the plugin version.
 
     prepare_release.py prepare 0.8.0 [--date YYYY-MM-DD]
-    prepare_release.py check 0.8.0
+    prepare_release.py prepare 0.9.0-dev
+    prepare_release.py check [VERSION]
+    prepare_release.py notes 0.8.0
 
-`prepare` sets `version` in build.gradle, moves every `nf-core-utils@<version>`
-plugin pin under validation/ to the new version, turns the changelog's
-Unreleased section into a dated release section and updates the compare links.
-It then runs `check`.
+`prepare` sets `version` in build.gradle and moves every `nf-core-utils@<version>`
+plugin pin under validation/ to the new version. For a stable version it also
+turns the changelog's Unreleased section into a dated release section and
+rebuilds the compare links. A `-dev` version leaves the changelog alone: it is
+what `main` carries between releases. Nothing is written unless every file can
+be updated.
 
-`check` is what release.yml runs before it publishes: build.gradle, every
-validation pin and a dated changelog section with at least one entry must agree
-on the version. It reads files only; it never tags or publishes.
+`check` runs on every pull request and in release.yml before publishing. The
+version defaults to the one in build.gradle. build.gradle and every validation
+pin must agree on it, and a stable version needs a dated changelog section with
+entries.
+
+`notes` prints a release's changelog section, which release.yml uses as the
+GitHub release notes. None of these commands tags or publishes anything.
 """
 
 from __future__ import annotations
@@ -23,24 +31,28 @@ import re
 import sys
 from pathlib import Path
 
-REPO = "https://github.com/nf-core/nf-core-utils"
-STABLE = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks"))
+from check_changelog_links import DEFINITION, HEADING, VERSION, expected_links  # noqa: E402
+
+SEMVER = re.compile(r"^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(-[0-9A-Za-z.-]+)?$")
 GRADLE_VERSION = re.compile(r"^version = '([^']*)'$", re.M)
 PIN = re.compile(r"nf-core-utils@([0-9][0-9A-Za-z.+-]*)")
 PIN_SUFFIXES = {".config", ".sh", ".nf"}
 SKIP_DIRS = {".nf-test", ".nextflow", "work", "results"}
 RELEASE_HEADING = re.compile(r"^## \[(\d+\.\d+\.\d+)\] - \d{4}-\d{2}-\d{2}$", re.M)
+UNRELEASED = "## [Unreleased]\n"
 
 
 class ReleaseError(Exception):
     pass
 
 
-def parse(version: str) -> tuple[int, int, int]:
-    match = STABLE.match(version)
+def parse(version: str) -> tuple[tuple[int, int, int], bool]:
+    """Return the X.Y.Z core and whether the version is stable."""
+    match = SEMVER.match(version)
     if not match:
-        raise ReleaseError(f"expected a stable version such as 0.8.0, got {version!r}")
-    return tuple(int(part) for part in match.groups())
+        raise ReleaseError(f"expected a version such as 0.8.0 or 0.9.0-dev, got {version!r}")
+    return tuple(int(part) for part in match.groups()[:3]), match.group(4) is None
 
 
 def pin_files(root: Path) -> list[Path]:
@@ -59,18 +71,49 @@ def released_versions(changelog: str) -> list[str]:
 
 
 def section(changelog: str, heading: str) -> str:
-    start = changelog.index(heading) + len(heading)
-    end = changelog.find("\n## ", start)
-    return changelog[start:] if end == -1 else changelog[start:end]
+    """The text under a `## ` heading line, up to the next heading or the link definitions."""
+    match = re.search(rf"^{re.escape(heading)}.*\n", changelog, re.M)
+    if not match:
+        raise ReleaseError(f"CHANGELOG.md: found no {heading} section")
+    rest = changelog[match.end() :]
+    end = re.search(r"^(## |\[[^\]]+\]: )", rest, re.M)
+    return rest if end is None else rest[: end.start()]
 
 
-def check(root: Path, version: str) -> list[str]:
-    parse(version)
+def has_entries(text: str) -> bool:
+    return re.search(r"^- ", text, re.M) is not None
+
+
+def gradle_version(root: Path) -> str:
+    versions = GRADLE_VERSION.findall((root / "build.gradle").read_text())
+    if len(versions) != 1:
+        raise ReleaseError(f"build.gradle: expected exactly one version = '...' line, found {versions}")
+    return versions[0]
+
+
+def relink(changelog: str) -> str:
+    """Replace the release link definitions with the ones the headings call for."""
+    lines = changelog.splitlines(keepends=True)
+    links = [i for i, line in enumerate(lines) if (m := DEFINITION.match(line)) and VERSION.match(m.group(1))]
+    if not links:
+        raise ReleaseError("CHANGELOG.md: found no release links to update")
+    block = "".join(f"[{label}]: {url}\n" for label, url in expected_links(HEADING.findall(changelog)))
+    kept = [line for i, line in enumerate(lines) if i not in links]
+    kept.insert(links[0], block)
+    return "".join(kept)
+
+
+def check(root: Path, version: str | None = None) -> list[str]:
     errors = []
+    try:
+        gradle = gradle_version(root)
+    except ReleaseError as error:
+        return [str(error)]
+    version = version or gradle
+    _, stable = parse(version)
 
-    gradle = GRADLE_VERSION.findall((root / "build.gradle").read_text())
-    if gradle != [version]:
-        errors.append(f"build.gradle: expected version = '{version}', found {gradle}")
+    if gradle != version:
+        errors.append(f"build.gradle: expected version = '{version}', found '{gradle}'")
 
     files = pin_files(root)
     if not files:
@@ -79,65 +122,78 @@ def check(root: Path, version: str) -> list[str]:
         for pinned in sorted(set(PIN.findall(path.read_text())) - {version}):
             errors.append(f"{path.relative_to(root)}: pins nf-core-utils@{pinned}, expected {version}")
 
-    changelog = (root / "CHANGELOG.md").read_text()
-    match = re.search(rf"^## \[{re.escape(version)}\] - \d{{4}}-\d{{2}}-\d{{2}}$", changelog, re.M)
-    if not match:
-        errors.append(f"CHANGELOG.md: add a dated section, ## [{version}] - YYYY-MM-DD")
-    elif not re.search(r"^- ", section(changelog, match.group(0)), re.M):
-        errors.append(f"CHANGELOG.md: the {version} section has no entries")
-    if not re.search(rf"^\[{re.escape(version)}\]: ", changelog, re.M):
-        errors.append(f"CHANGELOG.md: add the [{version}] compare link")
+    if stable:
+        changelog = (root / "CHANGELOG.md").read_text()
+        if version not in released_versions(changelog):
+            errors.append(f"CHANGELOG.md: add a dated section, ## [{version}] - YYYY-MM-DD")
+        elif not has_entries(section(changelog, f"## [{version}] - ")):
+            errors.append(f"CHANGELOG.md: the {version} section has no entries")
     return errors
 
 
 def prepare(root: Path, version: str, date: str) -> None:
-    new = parse(version)
-    dt.date.fromisoformat(date)
+    new, stable = parse(version)
+    try:
+        dt.date.fromisoformat(date)
+    except ValueError:
+        raise ReleaseError(f"expected a date such as 2026-12-08, got {date!r}") from None
 
     changelog_path = root / "CHANGELOG.md"
     changelog = changelog_path.read_text()
     released = released_versions(changelog)
     if not released:
         raise ReleaseError("CHANGELOG.md: found no earlier release to compare with")
-    previous = released[0]
-    if new <= parse(previous):
-        raise ReleaseError(f"{version} is not newer than the last release, {previous}")
-    if "## [Unreleased]\n" not in changelog:
-        raise ReleaseError("CHANGELOG.md: found no ## [Unreleased] section")
-    if not re.search(r"^- ", section(changelog, "## [Unreleased]\n"), re.M):
-        raise ReleaseError("CHANGELOG.md: the Unreleased section has no entries to release")
+    if new <= parse(released[0])[0]:
+        raise ReleaseError(f"{version} is not newer than the last release, {released[0]}")
 
-    old_link = f"[unreleased]: {REPO}/compare/{previous}...HEAD\n"
-    if old_link not in changelog:
-        raise ReleaseError(f"CHANGELOG.md: expected the link {old_link.strip()}")
-    changelog = changelog.replace("## [Unreleased]\n", f"## [Unreleased]\n\n## [{version}] - {date}\n", 1)
-    changelog = changelog.replace(
-        old_link,
-        f"[unreleased]: {REPO}/compare/{version}...HEAD\n[{version}]: {REPO}/compare/{previous}...{version}\n",
-        1,
-    )
+    writes = {}
+    if stable:
+        if not has_entries(section(changelog, UNRELEASED.strip())):
+            raise ReleaseError("CHANGELOG.md: the Unreleased section has no entries to release")
+        changelog = changelog.replace(UNRELEASED, f"{UNRELEASED}\n## [{version}] - {date}\n", 1)
+        writes[changelog_path] = relink(changelog)
 
     gradle_path = root / "build.gradle"
-    gradle = gradle_path.read_text()
-    if len(GRADLE_VERSION.findall(gradle)) != 1:
-        raise ReleaseError("build.gradle: expected exactly one version = '...' line")
+    gradle_version(root)
+    writes[gradle_path] = GRADLE_VERSION.sub(f"version = '{version}'", gradle_path.read_text())
 
-    gradle_path.write_text(GRADLE_VERSION.sub(f"version = '{version}'", gradle))
-    for path in pin_files(root):
-        path.write_text(PIN.sub(f"nf-core-utils@{version}", path.read_text()))
-    changelog_path.write_text(changelog)
+    files = pin_files(root)
+    if not files:
+        raise ReleaseError("validation/: found no nf-core-utils@<version> plugin pins")
+    for path in files:
+        writes[path] = PIN.sub(f"nf-core-utils@{version}", path.read_text())
+
+    for path, text in writes.items():
+        path.write_text(text)
+
+
+def notes(root: Path, version: str) -> str:
+    if not parse(version)[1]:
+        raise ReleaseError(f"only stable versions have release notes, got {version}")
+    changelog = (root / "CHANGELOG.md").read_text()
+    if version not in released_versions(changelog):
+        raise ReleaseError(f"CHANGELOG.md: found no dated section for {version}")
+    text = section(changelog, f"## [{version}] - ").strip("\n")
+    if not has_entries(text):
+        raise ReleaseError(f"CHANGELOG.md: the {version} section has no entries")
+    return text + "\n"
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["prepare", "check"])
-    parser.add_argument("version", help="stable version without a v prefix, such as 0.8.0")
+    parser.add_argument("command", choices=["prepare", "check", "notes"])
+    parser.add_argument("version", nargs="?", help="such as 0.8.0 or 0.9.0-dev; check defaults to build.gradle's")
     parser.add_argument("--date", default=dt.date.today().isoformat(), help="release date for prepare (default: today)")
     parser.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[2], help=argparse.SUPPRESS)
     args = parser.parse_args(argv)
+    if args.command != "check" and not args.version:
+        parser.error(f"{args.command} needs a version")
 
     prefix = "::error::" if os.environ.get("GITHUB_ACTIONS") == "true" else "error: "
     try:
+        if args.command == "notes":
+            sys.stdout.write(notes(args.root, args.version))
+            return 0
         if args.command == "prepare":
             prepare(args.root, args.version, args.date)
         errors = check(args.root, args.version)
@@ -148,10 +204,11 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{prefix}{error}", file=sys.stderr)
     if errors:
         return 1
+    version = args.version or gradle_version(args.root)
     if args.command == "prepare":
-        print(f"Prepared {args.version}. Review the changelog section, then open the release-prep pull request.")
+        print(f"Prepared {version}. Review the diff, then open a pull request.")
     else:
-        print(f"build.gradle, validation pins and CHANGELOG.md agree on {args.version}.")
+        print(f"build.gradle and the validation pins agree on {version}.")
     return 0
 
 

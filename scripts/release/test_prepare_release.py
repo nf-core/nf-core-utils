@@ -4,7 +4,7 @@ from pathlib import Path
 
 import prepare_release as release
 
-REPO = release.REPO
+REPO = "https://github.com/nf-core/nf-core-utils"
 CHANGELOG = f"""# Changelog
 
 ## [Unreleased]
@@ -65,7 +65,7 @@ class PrepareReleaseTest(unittest.TestCase):
         self.assertIn("nf-core-utils@0.1.0", self.read("validation/.nf-test/tests/x/nextflow.config"))
 
     def test_prepare_refuses_versions_that_are_not_newer(self):
-        for version in ["0.7.0", "0.6.9", "v0.8.0", "1.0.0-rc.1"]:
+        for version in ["0.7.0", "0.6.9", "v0.8.0", "0.7.0-rc.1"]:
             with self.subTest(version=version), self.assertRaises(release.ReleaseError):
                 release.prepare(self.root, version, "2026-12-08")
         self.assertIn("version = '0.7.0'", self.read("build.gradle"))
@@ -85,12 +85,56 @@ class PrepareReleaseTest(unittest.TestCase):
             ["validation/remote/nextflow.config: pins nf-core-utils@0.7.0-dev, expected 0.7.0"],
         )
 
-    def test_check_needs_the_gradle_version_changelog_section_and_link(self):
+    def test_check_needs_the_gradle_version_and_a_changelog_section(self):
         errors = "\n".join(release.check(self.root, "0.8.0"))
 
         self.assertIn("build.gradle", errors)
         self.assertIn("## [0.8.0] - YYYY-MM-DD", errors)
-        self.assertIn("[0.8.0] compare link", errors)
+
+    def test_check_defaults_to_the_gradle_version(self):
+        self.write("validation/remote/nextflow.config", "plugins { id 'nf-core-utils@0.7.0' }\n")
+
+        self.assertEqual(release.check(self.root), [])
+
+    def test_dev_version_moves_pins_and_leaves_the_changelog(self):
+        release.prepare(self.root, "0.8.0-dev", "2026-12-08")
+
+        self.assertEqual(release.check(self.root), [])
+        self.assertIn("version = '0.8.0-dev'", self.read("build.gradle"))
+        self.assertIn("nf-core-utils@0.8.0-dev --x", self.read("validation/nf-test.config"))
+        self.assertEqual(self.read("CHANGELOG.md"), CHANGELOG)
+
+    def test_dev_version_must_follow_the_last_release(self):
+        with self.assertRaisesRegex(release.ReleaseError, "not newer"):
+            release.prepare(self.root, "0.7.0-dev", "2026-12-08")
+
+    def test_prepare_refuses_a_date_that_is_not_iso(self):
+        with self.assertRaisesRegex(release.ReleaseError, "date"):
+            release.prepare(self.root, "0.8.0", "08/12/2026")
+
+    def test_prepare_refuses_a_changelog_without_unreleased(self):
+        self.write("CHANGELOG.md", CHANGELOG.replace("## [Unreleased]\n", ""))
+
+        with self.assertRaisesRegex(release.ReleaseError, "Unreleased"):
+            release.prepare(self.root, "0.8.0", "2026-12-08")
+        self.assertIn("version = '0.7.0'", self.read("build.gradle"))
+
+    def test_prepare_writes_nothing_without_pins(self):
+        for name in ["validation/nextflow.config", "validation/nf-test.config", "validation/remote/nextflow.config"]:
+            (self.root / name).unlink()
+
+        with self.assertRaisesRegex(release.ReleaseError, "no nf-core-utils"):
+            release.prepare(self.root, "0.8.0", "2026-12-08")
+        self.assertIn("version = '0.7.0'", self.read("build.gradle"))
+        self.assertEqual(self.read("CHANGELOG.md"), CHANGELOG)
+
+    def test_notes_prints_the_release_section(self):
+        release.prepare(self.root, "0.8.0", "2026-12-08")
+
+        self.assertEqual(release.notes(self.root, "0.8.0"), "### Added\n\n- A new function.\n")
+        self.assertEqual(release.notes(self.root, "0.7.0"), "### Fixed\n\n- An old fix.\n")
+        with self.assertRaises(release.ReleaseError):
+            release.notes(self.root, "0.9.0")
 
     def test_check_rejects_a_section_without_entries(self):
         self.write("CHANGELOG.md", CHANGELOG.replace("## [Unreleased]\n", "## [Unreleased]\n\n## [0.8.0] - 2026-12-08\n\n### Added\n\n## [0.7.1] - 2026-11-01\n"))

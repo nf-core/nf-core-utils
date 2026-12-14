@@ -90,12 +90,7 @@ jobs:
           [[ -n "$NPR_API_KEY" ]] || { echo '::error::Configure the NPR_API_KEY Actions secret'; exit 1; }
           # build.gradle, every validation pin and a dated changelog section must name this version.
           python3 scripts/release/prepare_release.py check "$VERSION"
-          awk -v heading="## [$VERSION] - " '
-            index($0, heading) == 1 { capture = 1; next }
-            capture && /^## / { exit }
-            capture { print }
-          ' CHANGELOG.md > "$RUNNER_TEMP/release-notes.md"
-          grep -q '^- ' "$RUNNER_TEMP/release-notes.md"
+          python3 scripts/release/prepare_release.py notes "$VERSION" > "$RUNNER_TEMP/release-notes.md"
 
           # An absent tag exits with 2. Treat transport/authentication failures separately.
           status=0

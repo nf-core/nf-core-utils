@@ -24,9 +24,9 @@ a new patch version.
    ```
 
    This sets `version` in `build.gradle`, moves every `nf-core-utils@` pin under
-   `validation/` to the new version, turns the changelog's Unreleased section into
-   a dated `## [0.8.0]` section and updates the compare links. Read the new section
-   and add any compatibility or migration notes by hand.
+   `validation/` from `0.8.0-dev` to `0.8.0`, turns the changelog's Unreleased
+   section into a dated `## [0.8.0]` section and updates the compare links. Read
+   the new section and add any compatibility or migration notes by hand.
 
 3. **Merge it.** Open a pull request named `chore(release): prepare nf-core-utils 0.8.0`
    and merge it through the usual review. CI runs the same file checks the release
@@ -49,6 +49,12 @@ a new patch version.
    is green. The website pull request it opens still has to merge before the docs
    are live.
 
+7. **Open the next development version.** In a small pull request, run
+   `mise run release-prep 0.9.0-dev`. It moves `build.gradle` and the pins and
+   leaves the changelog alone. Between releases `main` always carries a `-dev`
+   version, so a local `mise run install` never lands in the folder of a
+   published version, and `release.yml` refuses to publish it.
+
 The workflow refuses a version that already has a tag, a GitHub release or a
 registry entry. It builds and tests, publishes, checks the registry's SHA-512
 against the built zip, reinstalls the plugin from the registry into an empty cache
@@ -57,8 +63,8 @@ from the changelog section, and asks the website to update its docs. It keeps th
 zip, test results, registry record and release notes as the `release-evidence`
 artifact.
 
-Before 1.0.0, also meet the release gates drafted in
-[pull request 133](https://github.com/nf-core/nf-core-utils/pull/133).
+Before 1.0.0, also meet the release gates tracked in
+[issue 56](https://github.com/nf-core/nf-core-utils/issues/56).
 
 ## When a release fails
 
