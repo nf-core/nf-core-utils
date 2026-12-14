@@ -5,6 +5,7 @@ import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
 import nextflow.Session
 import org.slf4j.LoggerFactory
+import spock.lang.Issue
 import spock.lang.Specification
 import spock.lang.TempDir
 
@@ -192,6 +193,43 @@ class NfcoreCitationsOnTheFlyTest extends Specification {
         result.fastqc.citation.contains('fastqc')
     }
 
+    @Issue('https://github.com/nf-core/nf-core-utils/issues/151')
+    def "citationsOnTheFly cites tools whose versions name the conda package, with the version"() {
+        given:
+        def meta = tempDir.resolve('meta.yml')
+        meta.text = '''\
+            tools:
+              - edgeR:
+                  doi: "10.1093/bioinformatics/btp616"
+              - DEXSeq:
+                  doi: "10.1101/gr.133744.111"
+              - IsoformSwitchAnalyzeR:
+                  doi: "10.1093/bioinformatics/btz247"
+              - r-base:
+                  homepage: "https://www.r-project.org/"
+              - base:
+                  homepage: "https://example.org/base"
+            '''.stripIndent()
+        def topicVersions = [
+            ['EDGER', 'bioconductor-edger', '4.2.0'],
+            ['DEXSEQ', 'bioconductor-dexseq', '1.50.0'],
+            ['SWITCH', 'bioconductor-isoformswitchanalyzer', '2.4.0'],
+            ['R', 'r-base', '4.4.1'],
+        ]
+
+        when:
+        def result = NfcoreCitationUtils.citationsOnTheFly(topicVersions, [meta])
+
+        then: 'conda package names match meta.yml tool keys, which keep their own names'
+        result.keySet() == ['DEXSeq', 'IsoformSwitchAnalyzeR', 'edgeR', 'r-base'] as Set
+        result.edgeR.version == '4.2.0'
+        result.DEXSeq.version == '1.50.0'
+        result.IsoformSwitchAnalyzeR.version == '2.4.0'
+
+        and: 'an exact name still wins over a name without the prefix'
+        result['r-base'].version == '4.4.1'
+    }
+
     // --- Publication-style short citations (version + short author) ---
 
     def "toolVersionsFromTopic maps tool names to versions"() {
@@ -353,6 +391,67 @@ class NfcoreCitationsOnTheFlyTest extends Specification {
 
         cleanup:
         nextflow.Nextflow.metaClass.static.getSession = originalSession
+    }
+
+    @Issue('https://github.com/nf-core/nf-core-utils/issues/152')
+    def "meta.yml text with line breaks keeps the MultiQC methods YAML valid"() {
+        given:
+        def meta = tempDir.resolve('meta.yml')
+        meta.text = 'tools:\n  - gunzip:\n' + tool.stripIndent().readLines().collect { "      ${it}" }.join('\n') + '\n'
+        def template = tempDir.resolve('methods_description_template.yml')
+        template.text = '''\
+            id: "methods-description"
+            data: |
+              <p>${tool_citations}</p>
+              <ul>
+                ${tool_bibliography}
+              </ul>
+            '''.stripIndent()
+        def mockSession = Mock(Session) {
+            getManifest() >> Mock(nextflow.config.Manifest) { toMap() >> [:] }
+            getWorkflowMetadata() >> Mock(nextflow.script.WorkflowMetadata) { toMap() >> [:] }
+        }
+        def originalSession = nextflow.Nextflow.metaClass.static.getSession
+        nextflow.Nextflow.metaClass.static.getSession = { -> mockSession }
+
+        when:
+        def citations = NfcoreCitationUtils.citationsOnTheFly([['GUNZIP', 'gunzip', '1.13']], [meta])
+        def methods = new org.yaml.snakeyaml.Yaml().load(NfcoreCitationUtils.citationOutputs(citations, ['html'], template).methods_description) as Map
+
+        then:
+        methods.data.contains(expected)
+
+        cleanup:
+        nextflow.Nextflow.metaClass.static.getSession = originalSession
+
+        where:
+        tool << [
+            '''\
+            description: |
+              gzip is a file format
+              and a software application.
+            ''',
+            '''\
+            publication:
+              author: |
+                Smith J,
+                Jones B
+              year: 2020
+            ''',
+            '''\
+            publication:
+              author: Smith J
+              title: |
+                A long
+                title
+              source: J
+            ''',
+        ]
+        expected << [
+            'gunzip (1.13, gzip is a file format and a software application.)',
+            'gunzip (1.13, Smith <em>et al.</em> (2020))',
+            '<li>Smith J. A long title. J.</li>',
+        ]
     }
 
     def "citationOutputs rejects a template without the html format"() {
