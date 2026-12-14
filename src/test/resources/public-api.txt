@@ -25,6 +25,7 @@ stable convertLegacyYamlToEvalSyntax(String, String): List
 stable convertMetaYamlToTopicFormat(String): List
 stable convertMetaYamlToTopicFormat(String, String): List
 stable dumpParametersToJSON(String, Map): void
+beta fastqHeader(Object): Map
 stable generateCitationReport(List): Map
 stable generateCitationReport(List, Object): Map
 stable generateComprehensiveReport(List): Map

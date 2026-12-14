@@ -4,11 +4,12 @@ This extension provides essential utility functions for modern Nextflow pipeline
 
 ## 1. Overview
 
-The Nextflow Pipeline Extension offers three core utilities designed to enhance your pipeline development experience:
+The Nextflow Pipeline Extension offers four core utilities designed to enhance your pipeline development experience:
 
 - **Version Management**: Generate consistent, git-aware version strings
 - **Parameter Documentation**: Export pipeline parameters for reproducibility
 - **Environment Validation**: Verify conda channel configurations
+- **Read Groups**: Read the flowcell, lane and index of a FASTQ file
 
 :::note{title="Migration from Legacy Subworkflows"}
 These functions replace those previously found in the `utils_nextflow_pipeline` subworkflow. The plugin-based approach provides easier imports, better maintenance, and improved reliability.
@@ -302,6 +303,43 @@ The function performs these steps:
 :::tip{title="Non-Blocking Design"}
 The function is designed to be non-blocking. If conda is not available or checking fails, it returns `true` to allow pipeline continuation.
 :::
+
+---
+
+### 3.4. fastqHeader - FASTQ Header Fields
+
+:::warning{title="Beta"}
+This function is beta. Its arguments and output may change in a minor
+release. See [ADR-0003](https://github.com/nf-core/nf-core-utils/blob/main/docs/adr/0003-beta-functions.md).
+:::
+
+`fastqHeader(path)` reads the first read header of a FASTQ file and returns its Illumina fields, to build read groups. The file can be gzipped or plain, local or remote, given as a `Path` or a path string.
+
+| Header layout | Example                                                | Fields read                                      |
+| ------------- | ------------------------------------------------------ | ------------------------------------------------ |
+| CASAVA 1.8+   | `@A00123:8:HFWCNDSXX:1:1101:1000:1000 1:N:0:ACGT+TTGA` | `instrument`, `run`, `flowcell`, `lane`, `index` |
+| Older         | `@HWUSI-EAS100R:6:73:941:1973#ACGT/1`                  | `instrument`, `lane`, `index`                    |
+
+The returned map always has the keys `instrument`, `run`, `flowcell`, `lane` and `index`, as strings. A field the header lacks is null. `index` is null when the header holds a sample number instead of a barcode, for example `1:N:0:1`.
+
+A missing file, a file that is not FASTQ, or a header with neither layout, such as SRA's `@SRR001666.1 length=36`, logs one warning and returns every field as null. The run goes on, so the pipeline can fall back to its sample sheet:
+
+```nextflow title="Read group from the first read"
+include { fastqHeader } from 'plugin/nf-core-utils'
+
+workflow {
+    channel.of([[id: 'sample1', sample: 'sample1', lane: '1'], [file('sample1_R1.fastq.gz'), file('sample1_R2.fastq.gz')]])
+        .map { meta, reads ->
+            def header = fastqHeader(reads[0])
+            def flowcell = header.flowcell ?: header.instrument
+            def id = flowcell ? "${flowcell}.${meta.sample}.${meta.lane}" : "${meta.sample}.${meta.lane}"
+            [meta + [read_group: "@RG\\tID:${id}\\tPU:${meta.lane}\\tSM:${meta.sample}\\tPL:ILLUMINA"], reads]
+        }
+        .view()
+}
+```
+
+The first call in a run logs `fastqHeader() is beta: its arguments and output may change in a minor release`.
 
 ---
 
