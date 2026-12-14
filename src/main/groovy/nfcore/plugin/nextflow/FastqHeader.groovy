@@ -35,15 +35,14 @@ import java.util.zip.GZIPInputStream
 @CompileStatic
 class FastqHeader {
 
-    private static final List<String> FIELDS = ['instrument', 'run', 'flowcell', 'lane', 'read', 'index', 'umi']
     // A sample number such as 1 takes the index's place when the run had no barcodes
     private static final String BARCODE = /[ACGTN]+(\+[ACGTN]+)?/
 
     /**
      * Read the header fields of a gzipped or plain FASTQ file.
      *
-     * @return Every key of FIELDS; null for a field the header lacks, and for all of them,
-     *         with a warning, when the file cannot be read or has no Illumina header
+     * @return The fields the header holds; an empty map, with a warning, when the file
+     *         cannot be read or has no Illumina header
      */
     static Map<String, String> read(Path path) {
         def line = firstLine(path)
@@ -51,19 +50,20 @@ class FastqHeader {
         if (fields == null && line != null) {
             log.warn("FASTQ file ${path}: no Illumina read header on its first line, ${line.take(80)}")
         }
-        return fields ?: empty()
+        return fields ?: [:]
     }
 
     /**
      * Split a read header into its Illumina fields.
      *
-     * @return The fields, or null when the header has neither Illumina layout
+     * @return The fields the header holds, or null when it has neither Illumina layout
      */
     static Map<String, String> parse(String header) {
         if (!header?.startsWith('@')) return null
         def parts = header.substring(1).trim().split(/\s+/, 2)
         def id = parts[0].split(':')
-        if (id.size() >= 7) {
+        // Sequencing headers have 7 fields, 8 with a UMI; Element cell-screening headers have 11
+        if (id.size() == 7 || id.size() == 8) {
             def description = parts.size() > 1 ? parts[1].split(':') : new String[0]
             def read = description.size() >= 1 ? description[0] : null
             def index = description.size() >= 4 ? description[3] : null
@@ -83,14 +83,10 @@ class FastqHeader {
             run       : run,
             flowcell  : flowcell,
             lane      : lane,
-            read      : read != null && read ==~ /\d+/ ? read : null,
-            index     : index != null && index ==~ BARCODE ? index : null,
-            umi       : umi != null && umi ==~ BARCODE ? umi : null,
-        ] as Map<String, String>
-    }
-
-    private static Map<String, String> empty() {
-        return FIELDS.collectEntries { [(it): null] } as Map<String, String>
+            read      : read ==~ /\d+/ ? read : null,
+            index     : index ==~ BARCODE ? index : null,
+            umi       : umi ==~ BARCODE ? umi : null,
+        ].findAll { it.value != null } as Map<String, String>
     }
 
     /** The first line, empty for an empty file, or null with a warning when the file cannot be read */

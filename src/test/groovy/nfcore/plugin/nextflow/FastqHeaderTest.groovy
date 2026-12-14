@@ -14,7 +14,7 @@ import java.util.zip.GZIPOutputStream
 @Narrative("""
 Pipelines such as sarek, rnadnavar and demultiplex build read groups from the
 flowcell, lane and index of the first read. Each kept its own copy of the header
-parsing; a file it cannot read must give nulls and a warning, never stop the run.
+parsing; a file it cannot read must give an empty map and a warning, never stop the run.
 """)
 @Issue("https://github.com/nf-core/nf-core-utils/issues/32")
 class FastqHeaderTest extends Specification {
@@ -26,7 +26,7 @@ class FastqHeaderTest extends Specification {
 
     def "parse reads #layout"() {
         expect:
-        FastqHeader.parse(header) == [instrument: instrument, run: run, flowcell: flowcell, lane: lane, read: read, index: index, umi: umi]
+        FastqHeader.parse(header) == [instrument: instrument, run: run, flowcell: flowcell, lane: lane, read: read, index: index, umi: umi].findAll { it.value != null }
 
         where:
         layout                         | header                                                         || instrument      | run  | flowcell          | lane | read | index       | umi
@@ -39,6 +39,7 @@ class FastqHeaderTest extends Specification {
         'the older five fields'        | '@HWUSI-EAS100R:6:73:941:1973#ACGT/1'                          || 'HWUSI-EAS100R' | null | null              | '6'  | '1'  | 'ACGT'      | null
         'five fields, no barcode'      | '@HWUSI-EAS100R:6:73:941:1973#0/2'                             || 'HWUSI-EAS100R' | null | null              | '6'  | '2'  | null        | null
         'five fields, no read number'  | '@HWUSI-EAS100R:6:73:941:1973#ACGT'                            || 'HWUSI-EAS100R' | null | null              | '6'  | null | 'ACGT'      | null
+        'Element AVITI'                | '@AV240001_AVITI:run1:2345678901:2:10102:0123:0456:ACGT+TTGA 1:N:0:ACGTACGT+GGTTCCAA' || 'AV240001_AVITI' | 'run1' | '2345678901' | '2' | '1' | 'ACGTACGT+GGTTCCAA' | 'ACGT+TTGA'
     }
 
     def "parse gives null for a header with neither Illumina layout"() {
@@ -46,7 +47,13 @@ class FastqHeaderTest extends Specification {
         FastqHeader.parse(header) == null
 
         where:
-        header << ['@SRR001666.1 071112_SLXA-EAS1_s_7:5:1:817:345 length=36', '>chr1', '', null]
+        header << [
+            '@SRR001666.1 071112_SLXA-EAS1_s_7:5:1:817:345 length=36',
+            '@AV240001_AVITI:run1:2345678901:A1:1:0123:0456:42:1:1:7 1:N:0:1', // Element cell screening
+            '>chr1',
+            '',
+            null,
+        ]
     }
 
     def "read takes the first header of a #compression file"() {
@@ -65,9 +72,9 @@ class FastqHeaderTest extends Specification {
         'gzipped, oddly named'   | 'reads.fastq'      | true
     }
 
-    def "read gives every field as null for #problem"() {
+    def "read gives an empty map for #problem"() {
         expect:
-        FastqHeader.read(path(tempDir)) == [instrument: null, run: null, flowcell: null, lane: null, read: null, index: null, umi: null]
+        FastqHeader.read(path(tempDir)) == [:]
 
         where:
         problem                    | path

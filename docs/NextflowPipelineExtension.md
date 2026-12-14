@@ -315,18 +315,18 @@ release. See [ADR-0003](https://github.com/nf-core/nf-core-utils/blob/main/docs/
 
 `fastqHeader(path)` reads the first read header of a FASTQ file and returns its Illumina fields, to build read groups. The file can be gzipped or plain, local or remote, given as a `Path` or a path string.
 
-| Header layout | Example                                                         | Fields read                                                     |
-| ------------- | --------------------------------------------------------------- | --------------------------------------------------------------- |
-| CASAVA 1.8+   | `@A00123:8:HFWCNDSXX:1:1101:1000:1000:ACGTACGT 1:N:0:ACGT+TTGA` | `instrument`, `run`, `flowcell`, `lane`, `read`, `index`, `umi` |
-| Older         | `@HWUSI-EAS100R:6:73:941:1973#ACGT/1`                           | `instrument`, `lane`, `read`, `index`                           |
+| Header layout          | Example                                                         | Fields read                                                     |
+| ---------------------- | --------------------------------------------------------------- | --------------------------------------------------------------- |
+| CASAVA 1.8+ or Element | `@A00123:8:HFWCNDSXX:1:1101:1000:1000:ACGTACGT 1:N:0:ACGT+TTGA` | `instrument`, `run`, `flowcell`, `lane`, `read`, `index`, `umi` |
+| Older                  | `@HWUSI-EAS100R:6:73:941:1973#ACGT/1`                           | `instrument`, `lane`, `read`, `index`                           |
 
-The returned map always has the keys `instrument`, `run`, `flowcell`, `lane`, `read`, `index` and `umi`, as strings. A field the header lacks is null:
+The returned map holds the fields the header has, as strings, among `instrument`, `run`, `flowcell`, `lane`, `read`, `index` and `umi`. A field the header lacks is left out, so `header.flowcell` is null and `meta + header` keeps the sample sheet's value:
 
 - `read` is the read number, `1` for R1 and `2` for R2, to catch swapped `fastq_1` and `fastq_2` columns.
 - `index` is null when the header holds a sample number instead of a barcode, for example `1:N:0:1`.
 - `umi` is the UMI that bcl-convert writes after the read position, for example `ACGTACGT` or `ACGT+TTGA`, so a pipeline can tell whether the reads carry UMIs.
 
-A missing file, a file that is not FASTQ, or a header with neither layout, such as SRA's `@SRR001666.1 length=36`, logs one warning and returns every field as null. The run goes on, so the pipeline can fall back to its sample sheet:
+A missing file, a file that is not FASTQ, or a header with neither layout, such as SRA's `@SRR001666.1 length=36`, logs one warning and returns an empty map. The run goes on, so the pipeline can fall back to its sample sheet:
 
 ```nextflow title="Read group from the first read"
 include { fastqHeader } from 'plugin/nf-core-utils'

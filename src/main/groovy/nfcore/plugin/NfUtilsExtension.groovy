@@ -250,8 +250,8 @@ class NfUtilsExtension extends PluginExtensionPoint {
     /**
      * Read the Illumina fields of a FASTQ file's first read header, for read groups.
      * @param path A gzipped or plain FASTQ file: a Path or a path string, local or remote
-     * @return Map with instrument, run, flowcell, lane, read, index and umi; null for a field the header
-     *         lacks, and for all of them, with a warning, when the file has no Illumina header
+     * @return Map of the fields the header holds among instrument, run, flowcell, lane, read, index
+     *         and umi; empty, with a warning, when the file has no Illumina header
      */
     @Function
     Map fastqHeader(Object path) {
