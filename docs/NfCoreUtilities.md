@@ -180,6 +180,8 @@ These functions report on the finished run (status, duration, task counts), so c
 | `imNotification(summary_params, hook_url)` | Send Slack/Teams notification             | `onComplete:` or `onError:` |
 
 ```nextflow title="Completion handler pattern"
+include { completionSummary; completionEmail; imNotification } from 'plugin/nf-core-utils'
+
 workflow {
     main:
     log.info "Running ${workflow.manifest.name}"
