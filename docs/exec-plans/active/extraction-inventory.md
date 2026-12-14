@@ -1,159 +1,79 @@
 # Extraction inventory for the 1.0.0 pipeline template (#55)
 
-This is the function-by-function map from the nf-core pipeline template's generic
-utility code to `nf-core-utils` exports. It answers one question per helper: does the
-plugin already cover it, what changes at the call site when a pipeline switches, and
-what stays in the pipeline. Gaps are listed in section 6. Items that wait on a
-maintainer are marked **PROPOSED**. Maintainer decisions of 2026-11-16 are recorded
-in section 6 and link the pull requests that carry them; the `UTILS_NFSCHEMA_PLUGIN`
-wrapper question in section 5 is still undecided.
+This file keeps what maintainers need and pipeline authors do not: the plugin gaps
+found when mapping the nf-core pipeline template onto `nf-core-utils`, and where the
+plugin behaves differently from the template code it replaces.
 
-Plugin file:line references were first checked against `main` at `f58032f` (2026-11-16) and
-refreshed against `main` at `a58d375` on 2026-12-12. Template and
-modules references (`T:` and `M:`) come from the audit and were read from the pinned
-snapshots below; they were not re-fetched when this document was written.
+- The template-to-plugin function map is the migration guide,
+  `docs/migrations/template-utilities.md` (#145). It is the one users read and the
+  website publishes.
+- The export list, with each function's stable, beta or deprecated status, is
+  `src/test/resources/public-api.txt`, checked by `PublicApiContractTest`.
+- Progress and open verification items are tracked as a checklist in #55.
 
-## 1. Pinned snapshots
+Functions are cited by name. Template references (`T:`) are to
+`nf-core/tools` `nf_core/pipeline-template` at `9ae33b4`, and modules references (`M:`)
+to `nf-core/modules` `subworkflows/nf-core` at `1fdaa84`.
 
-| Short name | Source                                      | Commit    | Notes                                                                                         |
-| ---------- | ------------------------------------------- | --------- | --------------------------------------------------------------------------------------------- |
-| T          | `nf-core/tools` `nf_core/pipeline-template` | `9ae33b4` | Files checked are unchanged on `dev` at `40d3b2f`, except `nextflow.config`.                  |
-| M          | `nf-core/modules` `subworkflows/nf-core`    | `1fdaa84` | Newer than T for `dumpParametersToJSON`, `processVersionsFromYAML` and the nf-schema wrapper. |
-| Plugin     | `nf-core/nf-core-utils` `main`              | `a58d375` | 43 `@Function` names (67 signatures): 6 deprecated, 3 beta.                                   |
+## 1. Plugin gaps
 
-T pins its subworkflow copies to `c2b22d8`, `6ef220f` and `a7b27fd` (`modules.json:24-38`),
-which are older than M.
+Gap IDs use `X` so they are not confused with the release gates (G1-G10) in
+`release-gates.md`.
 
-Status values: **covered** (plugin function exists, call site may change), **gap**
-(plugin does not match the template behaviour), **stays** (pipeline-owned by design).
+| ID  | Gap                                                                                                                                                      | Decision                                                                                                                                              |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| X1  | Legacy `versions.yml` versions such as `1.20` were loaded as floats and written as `1.2` (nf-core/tools#4500). M:83-95 uses `yaml.compose`.              | Fix in 1.0 (#129): legacy text such as `1.20` is kept.                                                                                                |
+| X2  | Version quoting and shape differ from the template: numeric-looking versions are quoted, output is one merged string, and the Workflow block comes last. | Keep: `collectVersions()` quotes numeric-looking versions (`'1.17'`); legacy floats keep their text and render unquoted. The shape is pinned by #130. |
+| X3  | `logColours` was not exported.                                                                                                                           | Exported in 1.0 (#128).                                                                                                                               |
+| X4  | `genomeExistsError` had no plugin equivalent.                                                                                                            | Added in 1.0 as a beta function that takes the genome key (#128, #148; ADR-0003).                                                                     |
+| X5  | Docs named functions that are not exports: `sectionLogs`, `workflowSummaryMQC`, `getSingleReport`.                                                       | They stay internal; the docs no longer list them as callable (#112).                                                                                  |
+| X6  | No packaged default email template, and no pipeline-name binding.                                                                                        | For 1.0, email templates stay in the pipeline's `assets/` and are not bundled (#118). Slack and Teams JSON templates are not bundled either.          |
+| X7  | `completionEmail`, `completionSummary` and `checkProfileProvided` mishandled text flags such as `"true"` and `"false"`.                                  | Narrow fix in 1.0 with no renames (#127). The wider redesign (#113, #114, #121) stays in 2.0.                                                         |
 
-## 2. Startup, version and params
+## 2. Behaviour differences from the template
 
-| Template source                                                                     | Plugin function (file:line)                                                                                                                                | Status  | Migration call-site change                                        | Reason                                                                                                                                                                                                                                                                |
-| ----------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- | ------- | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `UTILS_NEXTFLOW_PIPELINE` workflow, T:11-44                                         | none                                                                                                                                                       | stays   | Delete the wrapper and inline the calls.                          | Version early exit (`System.exit(0)`, T:23-26) and the profile-conditional conda check are pipeline decisions.                                                                                                                                                        |
-| `getWorkflowVersion`, T:55-68 (duplicate at T:62-75)                                | `getWorkflowVersion`, `NfUtilsExtension.groovy:224` (`NfcoreVersionUtils.groovy:147`)                                                                      | covered | Include from `plugin/nf-core-utils`.                              | Same `v` prefix and `-g<7 char sha>` suffix.                                                                                                                                                                                                                          |
-| `dumpParametersToJSON(outdir)`, T:73-82                                             | `dumpParametersToJSON(outdir, params)`, `NfUtilsExtension.groovy:234` (`NextflowPipelineUtils.groovy:46`)                                                  | covered | Pass `params` as an explicit second argument.                     | Matches M's JSON generator. Differences: the temp file is in `java.io.tmpdir`, and errors are logged rather than thrown.                                                                                                                                              |
-| `checkCondaChannels`, T:87-126                                                      | `checkCondaChannels`, `NfUtilsExtension.groovy:245` (`NextflowPipelineUtils.groovy:104`)                                                                   | covered | None. Keep the profile gate in the template.                      | Returns boolean. Extra "No conda channels found" warning at `NextflowPipelineUtils.groovy:137`.                                                                                                                                                                       |
-| `UTILS_NFCORE_PIPELINE` workflow, T:11-21                                           | none                                                                                                                                                       | stays   | Delete the wrapper and call the two checks directly.              | Wrapper only.                                                                                                                                                                                                                                                         |
-| `checkConfigProvided`, T:32-41                                                      | `checkConfigProvided`, `NfUtilsExtension.groovy:212` (`NfcoreConfigValidator.groovy:48`)                                                                   | covered | Include from the plugin.                                          | Identical message.                                                                                                                                                                                                                                                    |
-| `checkProfileProvided`, T:46-57                                                     | `checkProfileProvided`, `NfUtilsExtension.groovy:203` (`ValidationAdapter.groovy:40`, `NfcoreConfigValidator.groovy:80`)                                   | covered | Include from the plugin.                                          | Throws `AbortOperationException` instead of calling `error()`. `validation/config-validation/error-test.nf.test.snap:11` shows the same `ERROR ~` text. `monochromeLogs` defaults to true.                                                                            |
-| `processVersionsFromYAML`, T:80-84                                                  | internal `SoftwareVersionReport.flattenYamlKeys`, `SoftwareVersionReport.groovy:208` (deprecated `processVersionsFromFile`, `NfUtilsExtension.groovy:352`) | gap     | See section 6, G1.                                                | `Yaml.load` turns `1.20` into `1.2` (nf-core/tools#4500). M:83-95 fixed this with `yaml.compose`; the plugin did not.                                                                                                                                                 |
-| `workflowVersionToYAML`, T:89-95                                                    | `collectVersions`, `NfUtilsExtension.groovy:284` (`NfcoreVersionUtils.groovy:101`)                                                                         | covered | Fold into one `collectVersions` call.                             | Nextflow version resolves from config `nextflow.version`, then `NXF_VER`, then the running version (`NfcoreVersionUtils.groovy:120-126`). T uses `workflow.nextflow.version`.                                                                                         |
-| `softwareVersionsToYAML`, T:100-102                                                 | `collectVersions`, `NfUtilsExtension.groovy:284`; deprecated `softwareVersionsToYAML`, `:380`                                                              | gap     | Pass a `.toList()`'d channel to `collectVersions`.                | Returns one merged YAML string, not a channel of per-process strings. Output uses SnakeYAML `dumpAsMap` (`SoftwareVersionReport.groovy:84`), so numeric-looking versions are quoted (`fastqc: '2.0'`), where the template's topic text path writes them bare. See G2. |
-| `paramsSummaryMultiqc`, T:107-136                                                   | `paramsSummaryMultiqc`, `NfUtilsExtension.groovy:655` (`NfcoreReportingUtils.groovy:33`)                                                                   | covered | Include from the plugin.                                          | Cosmetic: the plugin closes the N/A span with `</span>`; T has a `</a>` typo.                                                                                                                                                                                         |
-| `workflows/pipeline.nf:13-18`, `:60-84` (topic branch, `groupTuple`, `collectFile`) | `collectVersions`, `NfUtilsExtension.groovy:284`                                                                                                           | covered | Replace the branch and `groupTuple` with one call on `.toList()`. | Handles tuples, paths and strings together. The `collectFile` name (`nf_core_<short>_software_mqc_versions.yml`) and `storeDir` stay in the pipeline.                                                                                                                 |
+These are deliberate or harmless, but a reviewer comparing a migrated pipeline with the
+template should expect them.
 
-## 3. Notifications and assets
+- `dumpParametersToJSON(outdir, params)` takes `params` explicitly, writes its temp file
+  in `java.io.tmpdir`, and logs errors instead of throwing them.
+- `checkCondaChannels` returns a boolean and also warns when no conda channels are found.
+- `checkProfileProvided` throws `AbortOperationException` instead of calling `error()`,
+  with the same `ERROR ~` text. `monochromeLogs` defaults to true.
+- `collectVersions` replaces `workflowVersionToYAML`, `softwareVersionsToYAML` and the
+  topic `branch`/`groupTuple` wiring with one call on a `.toList()`'d channel. It returns
+  one YAML string, not a channel of per-process strings. The Nextflow version comes from
+  config `nextflow.version`, then `NXF_VER`, then the running version; the template uses
+  `workflow.nextflow.version`.
+- `paramsSummaryMultiqc` closes the N/A span with `</span>`; the template has a `</a>`
+  typo.
+- `methodsDescriptionText` defaults `tool_citations` to "No tools used in the workflow."
+  and `tool_bibliography` to "No bibliography entries found."; the template defaults
+  both to an empty string.
+- `getGenomeAttribute` reads `session.config.params`, not live `params`, and needs a
+  String `genome`.
+- `completionEmail`:
+  1. A missing template file logs a warning and falls back to the body
+     `Default email content` (see X6).
+  2. It sends through `Nextflow.sendMail`, with a 30 second delivery timeout, so
+     `assets/sendmail_template.txt` is no longer used.
+  3. It honours `plaintext_email`. T:307-309 builds an exception and never throws it.
+  4. It skips sending for Seqera Platform launches (`TOWER_WORKFLOW_ID`) unless
+     `params.force_completion_email` is true.
+  5. It writes the report files before sending, and only when called.
+  6. Its template bindings are `version`, `runName`, `success`, `dateComplete`,
+     `duration`, `exitStatus`, `errorMessage`, `errorReport`, `commandLine`,
+     `projectDir` and `summary`.
 
-| Template source                                                                                    | Plugin function (file:line)                                                                       | Status  | Migration call-site change                         | Reason                                                                                                                                                                                                                                                                                                                                              |
-| -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ------- | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `logColours`, T:141-204                                                                            | `logColours`, `NfUtilsExtension.groovy:665` (`NfcoreNotificationUtils.groovy:74`)                 | covered | Include from the plugin (#128).                    | Code search found it in local utils of nf-core/rnaseq, proteinfold, diseasemodulediscovery and panoramaseq (hits only, not read). Exported by #128.                                                                                                                                                                                                 |
-| `getSingleReport`, T:208-224                                                                       | not exported; internal `NfcoreNotificationUtils.groovy:148`, `:215`                               | stays   | None.                                              | Used by `completionEmail`. No longer listed as callable in the docs (#112).                                                                                                                                                                                                                                                                         |
-| `completionEmail`, T:229-337                                                                       | `completionEmail`, `NfUtilsExtension.groovy:165` (`NfcoreNotificationUtils.groovy:232`)           | covered | Include from the plugin; drop `sendmail_template`. | Known differences below the table.                                                                                                                                                                                                                                                                                                                  |
-| `completionSummary`, T:342-354                                                                     | `completionSummary`, `NfUtilsExtension.groovy:176` (`NfcoreNotificationUtils.groovy:442`)         | covered | Include from the plugin.                           | Same behaviour.                                                                                                                                                                                                                                                                                                                                     |
-| `imNotification`                                                                                   | `imNotification`, `NfUtilsExtension.groovy:193`                                                   | covered | None.                                              | The pinned template does not use it.                                                                                                                                                                                                                                                                                                                |
-| `PIPELINE_COMPLETION`, T:161-214                                                                   | none                                                                                              | stays   | None.                                              | Calls `completionEmail` and `completionSummary`. The `email \|\| email_on_fail` guard (T:194) and the `onError` log stay.                                                                                                                                                                                                                           |
-| `assets/email_template.{html,txt}`                                                                 | read by `completionEmail` from `projectDir/assets` (`NfcoreNotificationUtils.groovy:297`, `:305`) | covered | Keep the files in the pipeline.                    | Bindings: `version`, `runName`, `success`, `dateComplete`, `duration`, `exitStatus`, `errorMessage`, `errorReport`, `commandLine`, `projectDir`, `summary` (`NfcoreNotificationUtils.groovy:272-283`). There is no pipeline name or description binding, and `src/main/resources` does not exist, so a packaged default is more than a copy (#118). |
-| `assets/sendmail_template.txt`                                                                     | none                                                                                              | stays   | Delete from the template.                          | Obsolete since 0.7.0 (CHANGELOG).                                                                                                                                                                                                                                                                                                                   |
-| `assets/<name>_logo_light.png`, `assets/methods_description_template.yml`, `conf/igenomes*.config` | logo read at `NfcoreNotificationUtils.groovy:428`                                                 | stays   | None.                                              | Pipeline assets.                                                                                                                                                                                                                                                                                                                                    |
+## 3. The nf-schema boundary
 
-`completionEmail` known differences from the template:
+The template calls nf-schema directly: `PIPELINE_INITIALISATION` includes `paramsHelp`,
+`paramsSummaryLog`, `paramsSummaryMap`, `samplesheetToList` and `validateParameters` from
+`plugin/nf-schema` (nf-core/tools#3870). The `UTILS_NFSCHEMA_PLUGIN` wrapper subworkflow
+is dropped in 1.0, and the template's `modules.json` no longer tracks it, so an
+nf-schema update is a bump of the `nf-schema@x.y.z` pin in `nextflow.config`, with no
+modules release or subworkflow update.
 
-1. A missing template file logs a warning and falls back to the body
-   `Default email content` (`NfcoreNotificationUtils.groovy:292-293`). The audit called
-   this a placeholder fallback (#118).
-2. It sends through `Nextflow.sendMail` (`:367`), with a 30 second delivery timeout (`:396`).
-3. It honours `plaintext_email`. T:307-309 builds an exception and never throws it.
-4. It skips sending for Seqera Platform launches (`TOWER_WORKFLOW_ID`, `:350`) unless
-   `params.force_completion_email` is true.
-5. It writes the report files before sending (`:316-342`), and only when called.
-
-## 4. References
-
-| Template source                                         | Plugin function (file:line)                                                            | Status  | Migration call-site change                                     | Reason                                                                                                                                                                              |
-| ------------------------------------------------------- | -------------------------------------------------------------------------------------- | ------- | -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `getGenomeAttribute`, T:250-257                         | `getGenomeAttribute`, `NfUtilsExtension.groovy:72` (`ReferencesUtils.groovy:35`)       | covered | Point the include at `plugin/nf-core-utils` (`main.nf:25,36`). | Reads `session.config.params`, not live `params`, and needs a String `genome`. Needs an installed-plugin run to confirm CLI `--genome` is present in every supported Nextflow line. |
-| `genomeExistsError`, T:262-271                          | `genomeExistsError`, `NfUtilsExtension.groovy:82` (beta)                               | covered | Include from the plugin; pass the genome key (#128, #148).     | Code search shows it copied into 25+ pipelines' local utils (not compared).                                                                                                         |
-| `validateInputParameters`, T:226-228                    | none                                                                                   | stays   | Delete; call `genomeExistsError(params.genome)` instead.       | Only forwards to `genomeExistsError`.                                                                                                                                               |
-| `validateInputSamplesheet`, T:234-244                   | none                                                                                   | stays   | None.                                                          | Endedness check is pipeline-specific.                                                                                                                                               |
-| `utils_references` `get_references_file/value`, M:42-66 | `getReferencePath` `:94`, `getReferenceMetadata` `:105`, `getReferenceAttribute` `:83` | covered | None.                                                          | Test harness whose header says it should not be used in any pipeline. Plugin API uses named args.                                                                                   |
-| `utils_annotation_cache`, M                             | none                                                                                   | stays   | None.                                                          | Not in the template or the plugin; Sarek-specific and out of 1.0 (#32).                                                                                                             |
-
-## 5. Citations, methods and the nf-schema boundary
-
-| Template source                                        | Plugin function (file:line)                                                                                            | Status  | Migration call-site change                                                                                 | Reason                                                                                                                                                                                                                                      |
-| ------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `toolCitationText` / `toolBibliographyText`, T:277-305 | opt-in: `toolCitationText` `:378`, `autoToolCitationText` `:541`, `citationsOnTheFly` `:584`, `citationOutputs` `:597` | stays   | None unless a pipeline opts in.                                                                            | The template's hard-coded FastQC/MultiQC prose stubs are pipeline-owned.                                                                                                                                                                    |
-| `methodsDescriptionText`, T:307-342                    | `methodsDescriptionText`, `NfUtilsExtension.groovy:450` (`NfcoreCitationUtils.groovy:223`)                             | covered | Include from the plugin.                                                                                   | DOI text logic is identical. Plugin defaults `tool_citations` to "No tools used in the workflow." and `tool_bibliography` to "No bibliography entries found." (`NfcoreCitationUtils.groovy:74`, `:88`); T defaults both to an empty string. |
-| `pipeline.nf:94-96`, `:99-104`                         | `paramsSummaryMultiqc` `:607`, `methodsDescriptionText` `:402`                                                         | covered | Swap the includes.                                                                                         | `paramsSummaryMap` stays in nf-schema.                                                                                                                                                                                                      |
-| `pipeline.nf:107-120` MULTIQC wiring                   | none                                                                                                                   | stays   | None.                                                                                                      | The MultiQC module deliberately does not emit to the versions topic (`modules/nf-core/multiqc/main.nf:17`, #89).                                                                                                                            |
-| `UTILS_NFSCHEMA_PLUGIN`, T:9-77                        | none by design                                                                                                         | stays   | None.                                                                                                      | nf-schema owns validation, help and summary. M is newer than T here.                                                                                                                                                                        |
-| `PIPELINE_INITIALISATION`, T:28-153                    | none                                                                                                                   | stays   | Shrinks: calls plugin checks directly.                                                                     | Keeps startup ordering, help/version exits, `samplesheetToList` and grouping.                                                                                                                                                               |
-| `main.nf:87-125` wiring                                | none                                                                                                                   | stays   | None.                                                                                                      | Pipeline wiring.                                                                                                                                                                                                                            |
-| `nextflow.config:321-324`, `modules.json:24-38`        | none                                                                                                                   | stays   | `plugins {}` block stays inside `{% if nf_schema %}`; `modules.json` keeps tracking the nf-schema wrapper. | Template config.                                                                                                                                                                                                                            |
-
-**PROPOSED** (maintainer decision pending): keep the `UTILS_NFSCHEMA_PLUGIN` wrapper in
-1.0, since it is not `nf-core-utils` territory and updates on the modules cadence.
-
-## 6. Plugin gaps
-
-| ID  | Gap                                                                                                                                                      | Evidence                                                                                                           | Status                                                                                                                                                                                                         |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| G1  | Versions such as `1.20` are loaded as floats and written as `1.2`.                                                                                       | `SoftwareVersionReport.groovy:199`, `:209` use `Yaml.load`; M:83-95 uses `yaml.compose`; nf-core/tools#4500.       | Decided: fix in 1.0 (#129, open), legacy text such as `1.20` is kept.                                                                                                                                          |
-| G2  | Version quoting and shape differ from the template: numeric-looking versions are quoted, output is one merged string, and the Workflow block comes last. | `SoftwareVersionReport.groovy:84`. Probe printed `fastqc: '2.0'`, `ten: '1.10'`.                                   | Decided: `collectVersions()` keeps quoting numeric-looking versions (`'1.17'`); legacy `versions.yml` floats keep their text and render unquoted as before. Output shape is pinned by the golden test in #130. |
-| G3  | `logColours` is not exported.                                                                                                                            | `NfcoreNotificationUtils.groovy:74`; no `@Function` in `NfUtilsExtension.groovy`.                                  | Done: `logColours()` is exported (#128, merged).                                                                                                                                                               |
-| G4  | `genomeExistsError` has no plugin equivalent.                                                                                                            | Was: no match in `src/main`.                                                                                       | Done: `genomeExistsError()` ships as beta (#128, #148, merged; ADR-0003, #150).                                                                                                                                |
-| G5  | Docs name functions that are not exports: `logColours`, `sectionLogs`, `workflowSummaryMQC`, `getSingleReport`.                                          | At `f58032f`: `docs/NfCoreUtilities.md:172-173`, `:182-183`; `docs/utilities/NfcoreReportingUtils.md:106`, `:223`. | Decided: `logColours` is exported (G3); `sectionLogs`, `workflowSummaryMQC` and `getSingleReport` stay internal, and the docs no longer list them as callable (#112, merged).                                  |
-| G6  | No packaged default email template.                                                                                                                      | No `src/main/resources`; no pipeline-name binding.                                                                 | Decided for 1.0: email templates stay in the pipeline's `assets/` and are not bundled (#118). Slack and Teams JSON templates are not bundled either.                                                           |
-| G7  | Text flags such as "true" and "false" are mishandled by `completionEmail`, `completionSummary` and `checkProfileProvided`.                               | Pipelines pass params as text.                                                                                     | Done: narrow fix with no renames (#127, merged). The wider redesign (#113, #114, #121) stays in 2.0.                                                                                                           |
-
-Open verification items (unread or unrun at audit time):
-
-1. Whether the `logColours` hits in the four pipelines are imports from `utils_nfcore_pipeline` or local copies.
-2. Whether `session.config.params` contains CLI `--genome` on every supported Nextflow line.
-3. Whether the 25+ copied `genomeExistsError` implementations differ from the template copy.
-4. The exact failure output of `error()` versus `AbortOperationException` beyond the snapshot match.
-
-## 7. Exported functions
-
-At `a58d375`, `NfUtilsExtension.groovy` has 43 `@Function` names. Lines are the first
-signature of each name. The stable, beta or deprecated status of every signature is
-recorded in `src/test/resources/public-api.txt` and checked by `PublicApiContractTest`.
-
-| Group                   | Functions                                                                                                                                                                                                                                                                                                                                                                                                                                                |
-| ----------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| References              | `getGenomeAttribute` 72, `genomeExistsError` 82 (beta), `getReferencePath` 111, `getReferenceNames` 123 (beta), `getReferences` 136 (beta)                                                                                                                                                                                                                                                                                                               |
-| References (deprecated) | `getReferenceAttribute` 100, `getReferenceMetadata` 150; use `getReferences`                                                                                                                                                                                                                                                                                                                                                                             |
-| Notifications           | `completionEmail` 165, `completionSummary` 176, `imNotification` 193, `logColours` 665                                                                                                                                                                                                                                                                                                                                                                   |
-| Startup and params      | `checkProfileProvided` 203, `checkConfigProvided` 212, `getWorkflowVersion` 224, `dumpParametersToJSON` 234, `checkCondaChannels` 245                                                                                                                                                                                                                                                                                                                    |
-| Versions                | `collectVersions` 284, `convertLegacyYamlToEvalSyntax` 313, `generateYamlFromEvalSyntax` 326, `workflowVersionToChannel` 363                                                                                                                                                                                                                                                                                                                             |
-| Versions (deprecated)   | `processMixedVersionSources` 300, `processVersionsFromTopic` 339, `processVersionsFromFile` 352, `softwareVersionsToYAML` 380; use `collectVersions`                                                                                                                                                                                                                                                                                                     |
-| Citations               | `generateModuleToolCitation` 415, `toolCitationText` 426, `toolBibliographyText` 437, `methodsDescriptionText` 450, `collectCitationsFromFiles` 461, `processCitationsFromTopic` 528, `processCitationsFromFile` 539, `processMixedCitationSources` 552, `convertMetaYamlToTopicFormat` 565, `getCitation` 577, `autoToolCitationText` 589, `autoToolBibliographyText` 601, `toolsFromVersionsTopic` 613, `citationsOnTheFly` 632, `citationOutputs` 645 |
-| Reporting               | `generateComprehensiveReport` 485, `generateVersionReport` 504, `generateCitationReport` 516, `paramsSummaryMultiqc` 655                                                                                                                                                                                                                                                                                                                                 |
-
-Other deprecated, non-exported methods: `NfcoreVersionUtils.groovy:182`, `:196`, `:222`,
-`:278`, `:292`, `:308`; `NfcoreConfigValidator.groovy:134`; `NfcoreReportingOrchestrator.groovy:122`,
-`:137`, `:150`; `NfcoreNotificationUtils.groovy:214`, `:461`. These lines were remapped to `a58d375`
-by matching the source line.
-
-## 8. Correction notes on the audit
-
-The audit cited the line of the `@Function` annotation (for example `:176` for
-`getWorkflowVersion`). This document cites the method signature one line below, so
-every `NfUtilsExtension.groovy` line here is one higher than the audit's. The audit's
-"PLACEHOLDER fallback" for the email template is the literal body `Default email content`.
-All other plugin references checked matched.
-
-## 9. Acceptance status for #55
-
-Template migration is carried by nf-core/tools#3870; nf-core/tools#3790 was closed.
-Candidate evidence comes from the generated template, nf-core/rnaseq and
-nf-core/createpanelrefs.
-
-Not yet met: a linked matrix from #54 (this file is local and unlinked), a
-per-helper behaviour check, a written email-override precedence, a verified
-before/after run against an installed candidate. Docs free of non-exported
-functions (G5, now done by #112). `logColours` and `genomeExistsError` are merged (#128,
-#148) but not yet released.
-Linking from #54 and posting on #55 are GitHub writes and need explicit authorisation.
+A possible follow-up, not decided: `nf-core-utils` could declare nf-schema as a plugin
+dependency, the way one Nextflow plugin can require another, so pipelines get a
+compatible nf-schema with the plugin.
