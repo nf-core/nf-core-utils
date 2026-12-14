@@ -47,8 +47,8 @@ class NfcoreCitationFormats {
 
     /**
      * Publication-style short citation, as HTML: {@code tool (version, Author et al. (year))}.
-     * The reference falls back to {@code doi: ...}, then the homepage url, then the
-     * description, and links to the DOI or homepage. Unknown segments are omitted.
+     * The reference falls back to {@code doi: ...}, then the tool's url, then the
+     * description, and links to the DOI or url. Unknown segments are omitted.
      */
     static String shortCitation(Map ref) {
         def text = ref.author ? [shortAuthor(ref.author), ref.year ? "(${ref.year})" : null].findAll().join(' ')
@@ -61,7 +61,7 @@ class NfcoreCitationFormats {
     /**
      * Bibliography entry, as an HTML list item: "Author. (year). title. source. link"
      * when the tool has publication fields, else "tool. link", linking to the DOI or
-     * else the homepage.
+     * else the tool's url.
      */
     static String bibliography(Map ref) {
         def parts = [ref.author?.replaceAll(/\.$/, ''), ref.year ? "(${ref.year})" : null, ref.title, ref.source].findAll()
@@ -121,10 +121,14 @@ class NfcoreCitationFormats {
         return [author: info.author, year: info.year, title: info.title, source: info.journal]
     }
 
-    /** Reference fields of a tool's meta.yml info: trimmed strings, null when absent. */
+    /**
+     * Reference fields of a tool's meta.yml info: strings on one line, null when absent.
+     * A line break would end the YAML block that the MultiQC methods template puts
+     * the citations in, so runs of whitespace become one space.
+     */
     static Map referenceOf(String tool, Map info, Object version = null) {
         def pub = publicationOf(info)
-        def str = { it?.toString()?.trim() ?: null }
+        def str = { it?.toString()?.replaceAll(/\s+/, ' ')?.trim() ?: null }
         return [
             tool       : tool,
             article    : pub.title && pub.source,
@@ -133,7 +137,7 @@ class NfcoreCitationFormats {
             source     : str(pub.source),
             year       : str(pub.year),
             doi        : str(info.doi),
-            url        : str(info.homepage),
+            url        : str(info.homepage) ?: str(info.documentation) ?: str(info.tool_dev_url),
             description: str(info.description),
             version    : str(version)
         ]
