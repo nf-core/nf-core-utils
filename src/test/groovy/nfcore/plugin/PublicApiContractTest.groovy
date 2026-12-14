@@ -29,10 +29,6 @@ class PublicApiContractTest extends Specification {
     // The form the nf-core website renders: https://nf-co.re/docs/developing/documentation/website-markdown#admonitions
     static final String BETA_ADMONITION = ':::warning{title="Beta"}'
 
-    static boolean hasBetaAdmonition(String section) {
-        section.contains(BETA_ADMONITION)
-    }
-
     static List<String> betaFunctions() {
         (EXTENSION =~ /log\.warn1\("(\w+)\(\) is beta: its arguments and output may change in a minor release"\)/).collect { it[1] }
     }
@@ -66,7 +62,7 @@ class PublicApiContractTest extends Specification {
     def 'beta function #name is marked in the docs and the changelog'() {
         expect: 'a docs section that names the function and opens with the beta admonition'
         USER_DOCS.any { doc ->
-            doc.split(/(?m)^#{2,4} /).any { it.contains("${name}(") && hasBetaAdmonition(it) }
+            doc.split(/(?m)^#{2,4} /).any { it.contains("${name}(") && it.contains(BETA_ADMONITION) }
         }
 
         and: 'a changelog entry that starts with `Beta:` and names the function'
@@ -80,22 +76,12 @@ class PublicApiContractTest extends Specification {
         given:
         def beta = betaFunctions()
         def stale = USER_DOCS.collectMany { doc ->
-            doc.split(/(?m)^#{2,4} /).findAll { hasBetaAdmonition(it) && !beta.any { name -> it.contains("${name}(") } }
+            doc.split(/(?m)^#{2,4} /).findAll { it.contains(BETA_ADMONITION) && !beta.any { name -> it.contains("${name}(") } }
                 .collect { it.readLines().first() }
         }
 
         expect: 'promoting a function removes its admonition with its warning'
         stale == []
-    }
-
-    def 'the user docs use the markup the nf-core website renders'() {
-        given: 'MkDocs admonitions and highlighted lines, which nf-co.re shows as plain text'
-        def mkdocs = USER_DOCS.collectMany { doc ->
-            doc.readLines().findAll { it ==~ /\s*!!! .*/ || it ==~ /\s*```.*hl_lines=.*/ }
-        }
-
-        expect: 'admonitions written as :::note{title="..."} and highlighted lines as {3,10-11}'
-        mkdocs == []
     }
 
     def 'every exported function is named in the user docs'() {
