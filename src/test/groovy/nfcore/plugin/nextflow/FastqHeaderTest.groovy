@@ -26,25 +26,25 @@ class FastqHeaderTest extends Specification {
 
     def "parse reads #layout"() {
         expect:
-        FastqHeader.parse(header) == [instrument: instrument, run: run, flowcell: flowcell, lane: lane, read: read, index: index, umi: umi].findAll { it.value != null }
+        FastqHeader.parse(header) == fields
 
         where:
-        layout                         | header                                                         || instrument      | run  | flowcell          | lane | read | index       | umi
-        'CASAVA 1.8+ with dual index'  | CASAVA                                                         || 'A00123'        | '8'  | 'HFWCNDSXX'       | '1'  | '1'  | 'ACGT+TTGA' | null
-        'CASAVA 1.8+ with one index'   | '@M00001:12:000000000-A1B2C:1:1101:15589:1331 2:N:0:GATTACA'   || 'M00001'        | '12' | '000000000-A1B2C' | '1'  | '2'  | 'GATTACA'   | null
-        'a UMI after the position'     | '@A00123:8:HFWCNDSXX:1:1101:1000:1000:ACGTACGT 1:N:0:ACGT'     || 'A00123'        | '8'  | 'HFWCNDSXX'       | '1'  | '1'  | 'ACGT'      | 'ACGTACGT'
-        'a dual UMI'                   | '@A00123:8:HFWCNDSXX:1:1101:1000:1000:ACGT+TTGA 2:N:0:ACGT'    || 'A00123'        | '8'  | 'HFWCNDSXX'       | '1'  | '2'  | 'ACGT'      | 'ACGT+TTGA'
-        'a sample number, no barcode'  | '@A00123:8:HFWCNDSXX:2:1101:1000:1000 1:N:0:1'                 || 'A00123'        | '8'  | 'HFWCNDSXX'       | '2'  | '1'  | null        | null
-        'no description'               | '@A00123:8:HFWCNDSXX:3:1101:1000:1000'                         || 'A00123'        | '8'  | 'HFWCNDSXX'       | '3'  | null | null        | null
-        'the older five fields'        | '@HWUSI-EAS100R:6:73:941:1973#ACGT/1'                          || 'HWUSI-EAS100R' | null | null              | '6'  | '1'  | 'ACGT'      | null
-        'five fields, no barcode'      | '@HWUSI-EAS100R:6:73:941:1973#0/2'                             || 'HWUSI-EAS100R' | null | null              | '6'  | '2'  | null        | null
-        'five fields, no read number'  | '@HWUSI-EAS100R:6:73:941:1973#ACGT'                            || 'HWUSI-EAS100R' | null | null              | '6'  | null | 'ACGT'      | null
-        'Element AVITI'                | '@AV240001_AVITI:run1:2345678901:2:10102:0123:0456:ACGT+TTGA 1:N:0:ACGTACGT+GGTTCCAA' || 'AV240001_AVITI' | 'run1' | '2345678901' | '2' | '1' | 'ACGTACGT+GGTTCCAA' | 'ACGT+TTGA'
+        layout                        | header                                                                                 || fields
+        'CASAVA 1.8+ with dual index' | CASAVA                                                                                 || [instrument: 'A00123', run: '8', flowcell: 'HFWCNDSXX', lane: '1', read: '1', index: 'ACGT+TTGA']
+        'CASAVA 1.8+ with one index'  | '@M00001:12:000000000-A1B2C:1:1101:15589:1331 2:N:0:GATTACA'                           || [instrument: 'M00001', run: '12', flowcell: '000000000-A1B2C', lane: '1', read: '2', index: 'GATTACA']
+        'a UMI after the position'    | '@A00123:8:HFWCNDSXX:1:1101:1000:1000:ACGTACGT 1:N:0:ACGT'                             || [instrument: 'A00123', run: '8', flowcell: 'HFWCNDSXX', lane: '1', umi: 'ACGTACGT', read: '1', index: 'ACGT']
+        'a dual UMI'                  | '@A00123:8:HFWCNDSXX:1:1101:1000:1000:ACGT+TTGA 2:N:0:ACGT'                            || [instrument: 'A00123', run: '8', flowcell: 'HFWCNDSXX', lane: '1', umi: 'ACGT+TTGA', read: '2', index: 'ACGT']
+        'a sample number, no barcode' | '@A00123:8:HFWCNDSXX:2:1101:1000:1000 1:N:0:1'                                         || [instrument: 'A00123', run: '8', flowcell: 'HFWCNDSXX', lane: '2', read: '1']
+        'no description'              | '@A00123:8:HFWCNDSXX:3:1101:1000:1000'                                                 || [instrument: 'A00123', run: '8', flowcell: 'HFWCNDSXX', lane: '3']
+        'Element AVITI'               | '@AV240001_AVITI:run1:2345678901:2:10102:0123:0456:ACGT+TTGA 1:N:0:ACGTACGT+GGTTCCAA' || [instrument: 'AV240001_AVITI', run: 'run1', flowcell: '2345678901', lane: '2', umi: 'ACGT+TTGA', read: '1', index: 'ACGTACGT+GGTTCCAA']
+        'the older five fields'       | '@HWUSI-EAS100R:6:73:941:1973#ACGT/1'                                                  || [instrument: 'HWUSI-EAS100R', lane: '6', index: 'ACGT', read: '1']
+        'five fields, no barcode'     | '@HWUSI-EAS100R:6:73:941:1973#0/2'                                                     || [instrument: 'HWUSI-EAS100R', lane: '6', read: '2']
+        'five fields, no read number' | '@HWUSI-EAS100R:6:73:941:1973#ACGT'                                                    || [instrument: 'HWUSI-EAS100R', lane: '6', index: 'ACGT']
     }
 
-    def "parse gives null for a header with neither Illumina layout"() {
+    def "parse gives an empty map for a header with neither Illumina layout"() {
         expect:
-        FastqHeader.parse(header) == null
+        FastqHeader.parse(header) == [:]
 
         where:
         header << [
