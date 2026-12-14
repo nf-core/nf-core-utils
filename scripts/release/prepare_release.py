@@ -30,6 +30,7 @@ import os
 import re
 import sys
 from pathlib import Path
+from typing import NamedTuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "hooks"))
 from check_changelog_links import DEFINITION, HEADING, VERSION, expected_links  # noqa: E402
@@ -47,12 +48,17 @@ class ReleaseError(Exception):
     pass
 
 
-def parse(version: str) -> tuple[tuple[int, int, int], bool]:
-    """Return the X.Y.Z core and whether the version is stable."""
+class Version(NamedTuple):
+    core: tuple[int, int, int]
+    stable: bool
+
+
+def parse(version: str) -> Version:
+    """The X.Y.Z core of a version, and whether it has no `-suffix`."""
     match = SEMVER.match(version)
     if not match:
         raise ReleaseError(f"expected a version such as 0.8.0 or 0.9.0-dev, got {version!r}")
-    return tuple(int(part) for part in match.groups()[:3]), match.group(4) is None
+    return Version(tuple(int(part) for part in match.groups()[:3]), match.group(4) is None)
 
 
 def pin_files(root: Path) -> list[Path]:
@@ -115,7 +121,7 @@ def check(root: Path, version: str | None = None) -> list[str]:
     except ReleaseError as error:
         return [str(error)]
     version = version or gradle
-    _, stable = parse(version)
+    stable = parse(version).stable
 
     if gradle != version:
         errors.append(f"build.gradle: expected version = '{version}', found '{gradle}'")
@@ -128,16 +134,15 @@ def check(root: Path, version: str | None = None) -> list[str]:
             errors.append(f"{path.relative_to(root)}: pins nf-core-utils@{pinned}, expected {version}")
 
     if stable:
-        changelog = (root / "CHANGELOG.md").read_text()
-        if version not in released_versions(changelog):
-            errors.append(f"CHANGELOG.md: add a dated section, ## [{version}] - YYYY-MM-DD")
-        elif not has_entries(section(changelog, f"## [{version}] - ")):
-            errors.append(f"CHANGELOG.md: the {version} section has no entries")
+        try:
+            notes(root, version)
+        except ReleaseError as error:
+            errors.append(str(error))
     return errors
 
 
 def prepare(root: Path, version: str, date: str) -> None:
-    new, stable = parse(version)
+    new = parse(version)
     try:
         dt.date.fromisoformat(date)
     except ValueError:
@@ -148,11 +153,11 @@ def prepare(root: Path, version: str, date: str) -> None:
     released = released_versions(changelog)
     if not released:
         raise ReleaseError("CHANGELOG.md: found no earlier release to compare with")
-    if new <= parse(released[0])[0]:
+    if new.core <= parse(released[0]).core:
         raise ReleaseError(f"{version} is not newer than the last release, {released[0]}")
 
     writes = {}
-    if stable:
+    if new.stable:
         if not has_entries(section(changelog, UNRELEASED)):
             raise ReleaseError("CHANGELOG.md: the Unreleased section has no entries to release")
         at = heading_end(changelog, UNRELEASED)
@@ -174,11 +179,11 @@ def prepare(root: Path, version: str, date: str) -> None:
 
 
 def notes(root: Path, version: str) -> str:
-    if not parse(version)[1]:
+    if not parse(version).stable:
         raise ReleaseError(f"only stable versions have release notes, got {version}")
     changelog = (root / "CHANGELOG.md").read_text()
     if version not in released_versions(changelog):
-        raise ReleaseError(f"CHANGELOG.md: found no dated section for {version}")
+        raise ReleaseError(f"CHANGELOG.md: add a dated section, ## [{version}] - YYYY-MM-DD")
     text = section(changelog, f"## [{version}] - ").strip("\n")
     if not has_entries(text):
         raise ReleaseError(f"CHANGELOG.md: the {version} section has no entries")
