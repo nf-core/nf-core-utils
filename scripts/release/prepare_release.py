@@ -40,7 +40,7 @@ PIN = re.compile(r"nf-core-utils@([0-9][0-9A-Za-z.+-]*)")
 PIN_SUFFIXES = {".config", ".sh", ".nf"}
 SKIP_DIRS = {".nf-test", ".nextflow", "work", "results"}
 RELEASE_HEADING = re.compile(r"^## \[(\d+\.\d+\.\d+)\] - \d{4}-\d{2}-\d{2}$", re.M)
-UNRELEASED = "## [Unreleased]\n"
+UNRELEASED = "## [Unreleased]"
 
 
 class ReleaseError(Exception):
@@ -70,12 +70,17 @@ def released_versions(changelog: str) -> list[str]:
     return RELEASE_HEADING.findall(changelog)
 
 
-def section(changelog: str, heading: str) -> str:
-    """The text under a `## ` heading line, up to the next heading or the link definitions."""
+def heading_end(changelog: str, heading: str) -> int:
+    """Where the line of the first `## ` heading starting with `heading` ends."""
     match = re.search(rf"^{re.escape(heading)}.*\n", changelog, re.M)
     if not match:
         raise ReleaseError(f"CHANGELOG.md: found no {heading} section")
-    rest = changelog[match.end() :]
+    return match.end()
+
+
+def section(changelog: str, heading: str) -> str:
+    """The text under a `## ` heading line, up to the next heading or the link definitions."""
+    rest = changelog[heading_end(changelog, heading) :]
     end = re.search(r"^(## |\[[^\]]+\]: )", rest, re.M)
     return rest if end is None else rest[: end.start()]
 
@@ -148,9 +153,10 @@ def prepare(root: Path, version: str, date: str) -> None:
 
     writes = {}
     if stable:
-        if not has_entries(section(changelog, UNRELEASED.strip())):
+        if not has_entries(section(changelog, UNRELEASED)):
             raise ReleaseError("CHANGELOG.md: the Unreleased section has no entries to release")
-        changelog = changelog.replace(UNRELEASED, f"{UNRELEASED}\n## [{version}] - {date}\n", 1)
+        at = heading_end(changelog, UNRELEASED)
+        changelog = f"{changelog[:at]}\n## [{version}] - {date}\n{changelog[at:]}"
         writes[changelog_path] = relink(changelog)
 
     gradle_path = root / "build.gradle"

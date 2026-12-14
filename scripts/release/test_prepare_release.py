@@ -128,6 +128,14 @@ class PrepareReleaseTest(unittest.TestCase):
         self.assertIn("version = '0.7.0'", self.read("build.gradle"))
         self.assertEqual(self.read("CHANGELOG.md"), CHANGELOG)
 
+    def test_prepare_finds_an_unreleased_heading_with_trailing_text(self):
+        self.write("CHANGELOG.md", CHANGELOG.replace("## [Unreleased]\n", "## [Unreleased] \n"))
+
+        release.prepare(self.root, "0.8.0", "2026-12-08")
+
+        self.assertEqual(release.check(self.root), [])
+        self.assertIn("## [Unreleased] \n\n## [0.8.0] - 2026-12-08\n\n### Added", self.read("CHANGELOG.md"))
+
     def test_notes_prints_the_release_section(self):
         release.prepare(self.root, "0.8.0", "2026-12-08")
 
