@@ -27,7 +27,7 @@ import java.util.zip.GZIPInputStream
  * The Illumina fields of a FASTQ file's first read header, for read groups.
  *
  * <pre>
- * CASAVA 1.8+: @instrument:run:flowcell:lane:tile:x:y read:filtered:control:index
+ * CASAVA 1.8+: @instrument:run:flowcell:lane:tile:x:y[:umi] read:filtered:control:index
  * Older:       @instrument:lane:tile:x:y#index/read
  * </pre>
  */
@@ -35,7 +35,7 @@ import java.util.zip.GZIPInputStream
 @CompileStatic
 class FastqHeader {
 
-    private static final List<String> FIELDS = ['instrument', 'run', 'flowcell', 'lane', 'index']
+    private static final List<String> FIELDS = ['instrument', 'run', 'flowcell', 'lane', 'read', 'index', 'umi']
     // A sample number such as 1 takes the index's place when the run had no barcodes
     private static final String BARCODE = /[ACGTN]+(\+[ACGTN]+)?/
 
@@ -65,23 +65,27 @@ class FastqHeader {
         def id = parts[0].split(':')
         if (id.size() >= 7) {
             def description = parts.size() > 1 ? parts[1].split(':') : new String[0]
+            def read = description.size() >= 1 ? description[0] : null
             def index = description.size() >= 4 ? description[3] : null
-            return fields(id[0], id[1], id[2], id[3], index)
+            return fields(id[0], id[1], id[2], id[3], read, index, id.size() >= 8 ? id[7] : null)
         }
         if (id.size() == 5) {
-            def match = id[4] =~ /#([^\/]+)/
-            return fields(id[0], null, null, id[1], match.find() ? match.group(1) : null)
+            def index = id[4] =~ /#([^\/]+)/
+            def read = id[4] =~ /\/(\d+)$/
+            return fields(id[0], null, null, id[1], read.find() ? read.group(1) : null, index.find() ? index.group(1) : null, null)
         }
         return null
     }
 
-    private static Map<String, String> fields(String instrument, String run, String flowcell, String lane, String index) {
+    private static Map<String, String> fields(String instrument, String run, String flowcell, String lane, String read, String index, String umi) {
         return [
             instrument: instrument,
             run       : run,
             flowcell  : flowcell,
             lane      : lane,
+            read      : read != null && read ==~ /\d+/ ? read : null,
             index     : index != null && index ==~ BARCODE ? index : null,
+            umi       : umi != null && umi ==~ BARCODE ? umi : null,
         ] as Map<String, String>
     }
 
