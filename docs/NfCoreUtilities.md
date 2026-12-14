@@ -42,7 +42,7 @@ New to nf-core utilities? Begin with the **Configuration & Validation** section 
 
 This section provides a hands-on introduction to the most commonly used nf-core utilities. We'll build from basic imports to a fully-featured pipeline with comprehensive logging and reporting.
 
-To use the plugin, add it to the `plugins` block of your `nextflow.config`, pinned to a [release](https://github.com/nf-core/nf-core-utils/releases). The plugin needs Nextflow 25.10.4 or later.
+To use the plugin, add it to the `plugins` block of your `nextflow.config`, pinned to a [release](https://github.com/nf-core/nf-core-utils/releases). The plugin needs Nextflow 25.10.4 or later, which runs on Java 17 or later.
 
 ```groovy title="nextflow.config"
 plugins {

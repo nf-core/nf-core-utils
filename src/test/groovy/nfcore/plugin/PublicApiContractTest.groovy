@@ -26,11 +26,11 @@ class PublicApiContractTest extends Specification {
         .findAll { it.fileName.toString() ==~ /(Nf|Nextflow|References).*\.md/ }
         .collect { it.text }
     static final String CHANGELOG = ROOT.resolve('CHANGELOG.md').text
-    // The website renders the `:::` form; MkDocs-style `!!!` is still accepted
-    static final List<String> BETA_ADMONITIONS = ['!!! warning "Beta"', ':::warning{title="Beta"}']
+    // The form the nf-core website renders: https://nf-co.re/docs/developing/documentation/website-markdown#admonitions
+    static final String BETA_ADMONITION = ':::warning{title="Beta"}'
 
     static boolean hasBetaAdmonition(String section) {
-        BETA_ADMONITIONS.any { section.contains(it) }
+        section.contains(BETA_ADMONITION)
     }
 
     static List<String> betaFunctions() {
@@ -86,6 +86,16 @@ class PublicApiContractTest extends Specification {
 
         expect: 'promoting a function removes its admonition with its warning'
         stale == []
+    }
+
+    def 'the user docs use the markup the nf-core website renders'() {
+        given: 'MkDocs admonitions and highlighted lines, which nf-co.re shows as plain text'
+        def mkdocs = USER_DOCS.collectMany { doc ->
+            doc.readLines().findAll { it ==~ /\s*!!! .*/ || it ==~ /\s*```.*hl_lines=.*/ }
+        }
+
+        expect: 'admonitions written as :::note{title="..."} and highlighted lines as {3,10-11}'
+        mkdocs == []
     }
 
     def 'every exported function is named in the user docs'() {
