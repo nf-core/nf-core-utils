@@ -196,6 +196,10 @@ Let's explore how to integrate configuration validation into different types of 
 
 ### 4.1. Basic nf-core Pipeline Integration
 
+:::note{title="Strict syntax"}
+The examples on this page with a `params {}` block or an `onComplete:`/`onError:` section use the Nextflow strict syntax. It is the default from Nextflow 26.04. On 25.10, the plugin's minimum line, enable it with `export NXF_SYNTAX_PARSER=v2`.
+:::
+
 Here's the standard integration pattern for nf-core pipelines:
 
 ```nextflow title="main.nf"

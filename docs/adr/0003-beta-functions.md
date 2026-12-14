@@ -28,10 +28,10 @@ A beta function carries three marks:
 1. **Docs.** Its section opens with a beta admonition:
 
    ```markdown
-   !!! warning "Beta"
-
-       This function is beta. Its arguments and output may change in a minor
-       release. See [ADR-0003](adr/0003-beta-functions.md).
+   :::warning{title="Beta"}
+   This function is beta. Its arguments and output may change in a minor
+   release. See [ADR-0003](https://github.com/nf-core/nf-core-utils/blob/main/docs/adr/0003-beta-functions.md).
+   :::
    ```
 
 2. **Changelog.** Its `Added` entry starts with `Beta:`.

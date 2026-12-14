@@ -23,6 +23,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The release process lives in [docs/releasing.md](docs/releasing.md). `mise run release-prep <version>` sets the version in `build.gradle`, every validation pin and, for a stable version, the changelog. Between releases `main` carries a `-dev` version, now `0.8.0-dev`. CI checks on every pull request that `build.gradle` and the pins agree, and `release.yml` takes its checks and release notes from the same script. This also fixes the stale `0.7.0-dev` pin in `citations-remote-modules`.
+- Citations of a tool without a `homepage` link to its `documentation`, else its `tool_dev_url`, before falling back to its `description` ([#152](https://github.com/nf-core/nf-core-utils/issues/152)).
 - Release approval now comes from the `plugin-release` environment's required reviewers: the workflow no longer checks team membership or needs `RELEASE_MEMBERS_READ_TOKEN`, and relies on that environment's settings ([ADR-0002](docs/adr/0002-release-approval-through-environment-reviewers.md)).
 - Replaced prettier with oxfmt in the pre-commit hooks.
 - Bibliography lists render a publication once when several tools share it.
@@ -46,15 +48,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- Citations put each `meta.yml` text field on one line, so a `description`, author or title over several lines no longer breaks the YAML of the MultiQC methods description ([#152](https://github.com/nf-core/nf-core-utils/issues/152)).
 - `getReferenceMetadata()` drops the empty lists nf-schema gives missing datasheet fields ([#148](https://github.com/nf-core/nf-core-utils/pull/148)).
 - Fixed `collectVersions()` dropping a single versions `Path`, local or remote ([#108](https://github.com/nf-core/nf-core-utils/pull/108)).
 - Fixed `methodsDescriptionText()` and the report helpers failing on remote methods templates ([#110](https://github.com/nf-core/nf-core-utils/pull/110)).
 - Fixed `collectVersions()` parsing remote path strings (`s3://`) as YAML ([#110](https://github.com/nf-core/nf-core-utils/pull/110)).
 - Citations ignore, with a warning, a `doi` that is not a bare DOI ([#116](https://github.com/nf-core/nf-core-utils/pull/116)).
+- `checkConfigProvided()` names the pipeline by its manifest name in its warning, as the pipeline template does, instead of the script name of a local run (`[main.nf]`).
 - Fixed `completionEmail()`, `completionSummary()` and `checkProfileProvided()` rejecting `--monochrome_logs` and `--plaintext_email` given on the command line: they now accept `true`/`false` text ([#94](https://github.com/nf-core/nf-core-utils/issues/94)).
 - Fixed `completionEmail()` ignoring the email templates of a pipeline on a remote file system ([#139](https://github.com/nf-core/nf-core-utils/pull/139)).
 - Fixed `generateYamlFromEvalSyntax()` rejecting an `includeWorkflow` flag given on the command line: it now accepts `true`/`false` text ([#140](https://github.com/nf-core/nf-core-utils/pull/140)).
 - Fixed `imNotification()`, `generateModuleToolCitation()`, `convertMetaYamlToTopicFormat()`, `getCitation()` and `processVersionsFromFile()` ignoring a file on a remote file system given as a `Path` or a URI string such as `s3://...` ([#141](https://github.com/nf-core/nf-core-utils/pull/141)).
+- `citationsOnTheFly()` and `filterCitationsByTools()` match a tool whose versions name the conda package, such as `bioconductor-edger`, to its `meta.yml` tool key, such as `edgeR`, without case or the `bioconductor-` or `r-` prefix ([#151](https://github.com/nf-core/nf-core-utils/issues/151)).
 
 ## [0.7.0] - 2026-10-30
 
