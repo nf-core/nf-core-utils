@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- The release process lives in [docs/releasing.md](docs/releasing.md). `mise run release-prep <version>` sets the version in `build.gradle`, every validation pin and, for a stable version, the changelog. Between releases `main` carries a `-dev` version, now `0.8.0-dev`. CI checks on every pull request that `build.gradle` and the pins agree, and `release.yml` takes its checks and release notes from the same script. This also fixes the stale `0.7.0-dev` pin in `citations-remote-modules`.
 - Citations of a tool without a `homepage` link to its `documentation`, else its `tool_dev_url`, before falling back to its `description` ([#152](https://github.com/nf-core/nf-core-utils/issues/152)).
 - Release approval now comes from the `plugin-release` environment's required reviewers: the workflow no longer checks team membership or needs `RELEASE_MEMBERS_READ_TOKEN`, and relies on that environment's settings ([ADR-0002](docs/adr/0002-release-approval-through-environment-reviewers.md)).
 - Replaced prettier with oxfmt in the pre-commit hooks.

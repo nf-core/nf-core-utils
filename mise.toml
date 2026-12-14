@@ -53,3 +53,8 @@ description = "Install the plugin and regenerate validation snapshots"
 depends = ["install"]
 dir = "{{ config_root }}/validation"
 run = "nf-test test --verbose --update-snapshot --clean-snapshot"
+
+[tasks.release-prep]
+description = "Set the release version in build.gradle, the validation pins and CHANGELOG.md"
+usage = 'arg "<version>" help="Stable version without a v prefix, such as 0.8.0"'
+run = 'python3 scripts/release/prepare_release.py prepare "$usage_version"'

@@ -28,6 +28,11 @@ jobs:
       - name: Run tests
         run: mise run test
 
+      # build.gradle and every validation pin name the same version, and a
+      # stable version has a dated changelog section.
+      - name: Check the plugin version
+        run: python3 scripts/release/prepare_release.py check
+
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
