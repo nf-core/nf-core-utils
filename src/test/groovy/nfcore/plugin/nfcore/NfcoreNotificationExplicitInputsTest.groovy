@@ -140,6 +140,16 @@ class NfcoreNotificationExplicitInputsTest extends Specification {
         NfcoreNotificationUtils.getSingleReport([p], 'pipe') == p
     }
 
+    def 'getSingleReport unwraps nested lists from a doubly collected report channel'() {
+        given:
+        def p = Path.of('/tmp/report.html')
+
+        expect:
+        NfcoreNotificationUtils.getSingleReport([[p]], 'pipe') == p
+        NfcoreNotificationUtils.getSingleReport([[[p]]], 'pipe') == p
+        NfcoreNotificationUtils.getSingleReport([[]], 'pipe') == null
+    }
+
     def 'getSingleReport warns and returns first from multi-element list'() {
         given:
         def appender = captureLogsFor(NfcoreNotificationUtils)
