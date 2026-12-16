@@ -7,8 +7,11 @@ mise=$(command -v mise || echo "$HOME/.local/bin/mise")
 cd "${CLAUDE_PROJECT_DIR:-.}" || exit 0
 
 # Every Bash command gets the tools and [env] of mise.toml, following cd.
+# Claude Code runs commands in the user's shell, so match it: zsh on macOS by default.
+shell=$(basename "${SHELL:-bash}")
+[[ $shell == zsh ]] || shell=bash
 if [[ -n ${CLAUDE_ENV_FILE:-} ]]; then
-    printf 'eval "$(%q hook-env -s bash)"\n' "$mise" >>"$CLAUDE_ENV_FILE"
+    printf 'eval "$(%q hook-env -s %s)"\n' "$mise" "$shell" >>"$CLAUDE_ENV_FILE"
 fi
 
 "$mise" install --quiet >&2 || true
