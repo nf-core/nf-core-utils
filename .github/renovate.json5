@@ -1,11 +1,35 @@
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   extends: ["local>nf-core/.github:renovate-config"],
+  // Merge every update that passes the required checks, so only failures
+  // stay open. `main` requires a pull request, so branch automerge cannot
+  // push there; use PR automerge with GitHub's native auto-merge instead.
+  automerge: true,
+  automergeType: "pr",
+  platformAutomerge: true,
+  lockFileMaintenance: {
+    automerge: true,
+  },
   packageRules: [
+    {
+      // One PR a month for every non-major update. Later rules win, so this
+      // replaces the preset's per-manager groups (GitHub Actions, pre-commit).
+      matchUpdateTypes: ["minor", "patch", "pin", "pinDigest", "digest"],
+      groupName: "all non-major dependencies",
+      groupSlug: "all-non-major",
+      schedule: ["* 0-3 1 * *"],
+    },
     {
       // Nextflow is bumped by hand, with the supported versions in validation.yml
       matchDepNames: ["github:nextflow-io/nextflow"],
       enabled: false,
+    },
+    {
+      // A new Java major can raise the bytecode the plugin is built for, which
+      // the tests here run on but pipeline users may not. Review it by hand.
+      matchDepNames: ["java"],
+      matchUpdateTypes: ["major"],
+      automerge: false,
     },
   ],
 }
