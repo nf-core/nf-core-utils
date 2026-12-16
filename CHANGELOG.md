@@ -9,6 +9,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 
+- Beta: added `fastqHeader()`: the flowcell, lane, read, index and UMI of a FASTQ read header ([#165](https://github.com/nf-core/nf-core-utils/pull/165)).
+
+## [0.8.0] - 2026-12-16
+
+### Added
+
 - Functions can ship as beta: outside the SemVer promise, marked in the docs and changelog, and warning once per run ([ADR-0003](docs/adr/0003-beta-functions.md)).
 - Added `logColours(monochromeLogs)`: ANSI colour codes for terminal output, the same keys as the pipeline template.
 - Beta: added `genomeExistsError()`: aborts with the available keys when `params.genome` is not in `params.genomes`, as in the pipeline template.
@@ -19,10 +25,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added ast-grep rules, run by pre-commit, that hold `CHANGELOG.md` to [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/) release headings and change types, and a hook that checks each release has its compare link at the bottom. Fixed the 0.1.0–0.3.0 links (tags have no `v` prefix) and added the missing 0.3.1 and 0.4.0 links. The 0.7.0 "Compatibility and migration" and "Known limitations" sections are now bold notes under the release heading.
 - `collectVersions()`, `generateVersionReport()`, `generateComprehensiveReport()`, `toolsFromVersionsTopic()`, `citationsOnTheFly()` and the deprecated `processVersionsFromTopic()` / `processMixedVersionSources()` read versions topic records from typed processes, `record(process, tool, version)`, like `[process, tool, version]` tuples ([#137](https://github.com/nf-core/nf-core-utils/pull/137)).
 - Rules for contributors and coding agents that used to be prose are now checks: `PublicApiContractTest` records every exported function as stable, beta or deprecated in `src/test/resources/public-api.txt` and checks the beta marks of ADR-0003; `ArchitectureRulesTest` stops new reads of the global Nextflow session, undocumented dependencies and specs without `@Title`; the snapshot hook rejects machine-specific values; a pull request that changes `src/main` needs a spec and a changelog entry. `AGENTS.md` is one 1 kB file that `CLAUDE.md` imports, held to a size budget by a hook; the docs it replaced are deleted.
-- Beta: added `fastqHeader()`: the flowcell, lane, read, index and UMI of a FASTQ read header ([#165](https://github.com/nf-core/nf-core-utils/pull/165)).
 
 ### Changed
 
+- The release process lives in [docs/releasing.md](docs/releasing.md). `mise run release-prep <version>` sets the version in `build.gradle`, every validation pin and, for a stable version, the changelog. Between releases `main` carries a `-dev` version, now `0.8.0-dev`. CI checks on every pull request that `build.gradle` and the pins agree, and `release.yml` takes its checks and release notes from the same script. This also fixes the stale `0.7.0-dev` pin in `citations-remote-modules`.
 - Citations of a tool without a `homepage` link to its `documentation`, else its `tool_dev_url`, before falling back to its `description` ([#152](https://github.com/nf-core/nf-core-utils/issues/152)).
 - Release approval now comes from the `plugin-release` environment's required reviewers: the workflow no longer checks team membership or needs `RELEASE_MEMBERS_READ_TOKEN`, and relies on that environment's settings ([ADR-0002](docs/adr/0002-release-approval-through-environment-reviewers.md)).
 - Replaced prettier with oxfmt in the pre-commit hooks.
@@ -47,13 +53,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `completionEmail()` attaches the MultiQC report when it arrives as a nested list, as the pipeline template passes it (`[[path]]`). It logged `Could not read the MultiQC report` and sent the e-mail without it.
 - Citations put each `meta.yml` text field on one line, so a `description`, author or title over several lines no longer breaks the YAML of the MultiQC methods description ([#152](https://github.com/nf-core/nf-core-utils/issues/152)).
 - `getReferenceMetadata()` drops the empty lists nf-schema gives missing datasheet fields ([#148](https://github.com/nf-core/nf-core-utils/pull/148)).
+- Fixed `collectVersions()` turning a legacy `versions.yml` version such as `1.20` into `1.2` ([#129](https://github.com/nf-core/nf-core-utils/pull/129), [nf-core/tools#4500](https://github.com/nf-core/tools/issues/4500)).
 - Fixed `collectVersions()` dropping a single versions `Path`, local or remote ([#108](https://github.com/nf-core/nf-core-utils/pull/108)).
 - Fixed `methodsDescriptionText()` and the report helpers failing on remote methods templates ([#110](https://github.com/nf-core/nf-core-utils/pull/110)).
 - Fixed `collectVersions()` parsing remote path strings (`s3://`) as YAML ([#110](https://github.com/nf-core/nf-core-utils/pull/110)).
 - Citations ignore, with a warning, a `doi` that is not a bare DOI ([#116](https://github.com/nf-core/nf-core-utils/pull/116)).
-- `checkConfigProvided()` names the pipeline by its manifest name in its warning, as the pipeline template does, instead of the script name of a local run (`[main.nf]`).
+- `checkConfigProvided()` names the pipeline by its manifest name in its warning, as the pipeline template does, instead of the script name of a local run (`[main.nf]`) ([#163](https://github.com/nf-core/nf-core-utils/pull/163)).
 - Fixed `completionEmail()`, `completionSummary()` and `checkProfileProvided()` rejecting `--monochrome_logs` and `--plaintext_email` given on the command line: they now accept `true`/`false` text ([#94](https://github.com/nf-core/nf-core-utils/issues/94)).
 - Fixed `completionEmail()` ignoring the email templates of a pipeline on a remote file system ([#139](https://github.com/nf-core/nf-core-utils/pull/139)).
 - Fixed `generateYamlFromEvalSyntax()` rejecting an `includeWorkflow` flag given on the command line: it now accepts `true`/`false` text ([#140](https://github.com/nf-core/nf-core-utils/pull/140)).
@@ -213,7 +221,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Port nf-core Pipeline Utils functions
 - Port references Utils functions
 
-[unreleased]: https://github.com/nf-core/nf-core-utils/compare/0.7.0...HEAD
+[unreleased]: https://github.com/nf-core/nf-core-utils/compare/0.8.0...HEAD
+[0.8.0]: https://github.com/nf-core/nf-core-utils/compare/0.7.0...0.8.0
 [0.7.0]: https://github.com/nf-core/nf-core-utils/compare/0.6.0...0.7.0
 [0.6.0]: https://github.com/nf-core/nf-core-utils/compare/0.5.0...0.6.0
 [0.5.0]: https://github.com/nf-core/nf-core-utils/compare/0.4.0...0.5.0
