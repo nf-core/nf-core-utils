@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-16
+
 ### Added
 
 - Functions can ship as beta: outside the SemVer promise, marked in the docs and changelog, and warning once per run ([ADR-0003](docs/adr/0003-beta-functions.md)).
@@ -215,7 +217,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Port nf-core Pipeline Utils functions
 - Port references Utils functions
 
-[unreleased]: https://github.com/nf-core/nf-core-utils/compare/0.7.0...HEAD
+[unreleased]: https://github.com/nf-core/nf-core-utils/compare/0.8.0...HEAD
+[0.8.0]: https://github.com/nf-core/nf-core-utils/compare/0.7.0...0.8.0
 [0.7.0]: https://github.com/nf-core/nf-core-utils/compare/0.6.0...0.7.0
 [0.6.0]: https://github.com/nf-core/nf-core-utils/compare/0.5.0...0.6.0
 [0.5.0]: https://github.com/nf-core/nf-core-utils/compare/0.4.0...0.5.0
