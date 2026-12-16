@@ -46,6 +46,11 @@ repos:
         language: python
         files: '^CHANGELOG\.md$'
         pass_filenames: false
+      - id: website-markup
+        name: Use the markdown the nf-core website renders
+        language: pygrep
+        entry: '^\s*!!! |^\s*```.*hl_lines='
+        files: '^docs/.*\.md$'
       - id: gradle-test
         name: Run unit tests before push
         entry: mise run test

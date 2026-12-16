@@ -87,6 +87,8 @@ This will be dependent on your local compute environment but can be achieved via
 Please refer to the quick start section and usage docs for the pipeline.
 ```
 
+This script has no manifest, so the warning names it by its script name. A pipeline with a `manifest.name` is named by it instead, for example `[nf-core/demo]`.
+
 ## 3. Core Validation Functions
 
 ### 3.1. checkConfigProvided - Custom Configuration Detection
