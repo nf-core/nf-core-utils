@@ -1,0 +1,29 @@
+name: Approve Renovate
+
+# main needs one approving review, so without this every passing Renovate update
+# waits for a person. Renovate turns on auto-merge, and GitHub merges once the
+# required checks pass. A failing update stays open with its reviewers requested.
+on:
+  pull_request:
+    types: [opened, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  approve:
+    # Only Renovate's own pushes to its own branches in this repository: a push by
+    # anyone else to a Renovate branch gets no approval from here.
+    if: >-
+      github.actor == 'renovate[bot]' &&
+      github.event.pull_request.user.login == 'renovate[bot]' &&
+      github.event.pull_request.head.repo.full_name == github.repository &&
+      startsWith(github.head_ref, 'renovate/')
+    runs-on: ubuntu-latest
+    permissions:
+      pull-requests: write
+    steps:
+      - name: Approve
+        run: gh pr review "$PR_URL" --approve --body "Approved for Renovate auto-merge. It merges only if the required checks pass."
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
