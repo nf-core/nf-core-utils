@@ -1,11 +1,37 @@
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   extends: ["local>nf-core/.github:renovate-config"],
+  // main requires pull requests with an approving review and status checks, so
+  // branch automerge from the shared preset cannot push directly to main.
+  automerge: true,
+  automergeType: "pr",
+  automergeStrategy: "squash",
+  platformAutomerge: true,
+  lockFileMaintenance: {
+    automerge: true,
+  },
   packageRules: [
     {
       // Nextflow is bumped by hand, with the supported versions in validation.yml
       matchDepNames: ["github:nextflow-io/nextflow"],
       enabled: false,
+    },
+    {
+      description: "Group all dependency updates (including majors) into one PR and automerge when checks pass",
+      matchPackageNames: ["*"],
+      groupName: "all dependencies",
+      groupSlug: "all",
+      separateMajorMinor: false,
+      automerge: true,
+    },
+    {
+      // Keep mise Java updates separate so failing mise.lock Java bumps (#99, #104)
+      // do not block the grouped dependency PR from automerging.
+      matchManagers: ["mise"],
+      matchPackageNames: ["java"],
+      groupName: null,
+      groupSlug: null,
+      separateMajorMinor: true,
     },
   ],
 }

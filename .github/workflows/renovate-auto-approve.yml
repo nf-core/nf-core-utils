@@ -1,0 +1,119 @@
+name: Renovate Auto-Approve
+
+on:
+  workflow_run:
+    workflows:
+      - Build and Test
+      - prek
+      - Plugin Validation
+    types:
+      - completed
+  pull_request:
+    branches:
+      - main
+    types:
+      - auto_merge_enabled
+
+permissions:
+  pull-requests: write
+  checks: read
+  contents: read
+
+concurrency:
+  group: renovate-auto-approve-${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha }}
+  cancel-in-progress: false
+
+jobs:
+  approve:
+    name: Auto-approve green Renovate PR
+    if: >-
+      (
+        github.event_name == 'workflow_run' &&
+        github.event.workflow_run.event == 'pull_request' &&
+        github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.head_repository.full_name == github.repository &&
+        startsWith(github.event.workflow_run.head_branch, 'renovate/')
+      ) || (
+        github.event_name == 'pull_request' &&
+        github.event.pull_request.user.login == 'renovate[bot]' &&
+        github.event.pull_request.head.repo.full_name == github.repository &&
+        startsWith(github.event.pull_request.head.ref, 'renovate/') &&
+        !github.event.pull_request.draft
+      )
+    runs-on: ubuntu-latest
+    steps:
+      - name: Verify Renovate PR and approve if required checks passed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          EVENT_NAME: ${{ github.event_name }}
+          PR_NUMBER_FROM_EVENT: ${{ github.event.pull_request.number }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha || github.event.pull_request.head.sha }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch || github.event.pull_request.head.ref }}
+        run: |
+          set -euo pipefail
+
+          if [ "$EVENT_NAME" = "pull_request" ]; then
+            PR_NUMBER="$PR_NUMBER_FROM_EVENT"
+          else
+            PR_NUMBER="$(gh api -X GET "repos/$REPO/pulls" \
+              -f state=open -f base=main -f "head=${REPO%%/*}:${HEAD_BRANCH}" \
+              | jq -r --arg sha "$HEAD_SHA" '[.[] | select(.head.sha == $sha)][0].number // empty')"
+          fi
+
+          if [ -z "$PR_NUMBER" ]; then
+            echo "No open PR targeting main matches ${HEAD_BRANCH}@${HEAD_SHA}; skipping."
+            exit 0
+          fi
+
+          PR_JSON="$(gh api "repos/$REPO/pulls/$PR_NUMBER")"
+
+          ELIGIBLE="$(jq -r --arg repo "$REPO" --arg sha "$HEAD_SHA" '
+            .state == "open" and
+            .draft == false and
+            .base.ref == "main" and
+            .user.login == "renovate[bot]" and
+            .head.repo.full_name == $repo and
+            (.head.ref | startswith("renovate/")) and
+            .head.sha == $sha and
+            .auto_merge != null
+          ' <<< "$PR_JSON")"
+
+          if [ "$ELIGIBLE" != "true" ]; then
+            echo "PR #${PR_NUMBER} is not an eligible Renovate PR with auto-merge enabled; skipping."
+            exit 0
+          fi
+
+          NON_RENOVATE_COMMITS="$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/commits" \
+            | jq -s '[ .[][] | select(.author.login != "renovate[bot]") ] | length')"
+
+          if [ "$NON_RENOVATE_COMMITS" -ne 0 ]; then
+            echo "PR #${PR_NUMBER} contains ${NON_RENOVATE_COMMITS} commit(s) not authored by renovate[bot]; skipping."
+            exit 0
+          fi
+
+          CHECKS_OK="$(gh api --paginate "repos/$REPO/commits/$HEAD_SHA/check-runs" | jq -s '
+            [ .[].check_runs[] | select(.app.slug == "github-actions") ]
+            | group_by(.name)
+            | map(max_by(.id))
+            | map({ (.name): (.status == "completed" and .conclusion == "success") })
+            | add // {}
+            | (.["build"] == true and .["prek"] == true and .["CI pass"] == true)
+          ')"
+
+          if [ "$CHECKS_OK" != "true" ]; then
+            echo "Not all required checks (build, prek, CI pass) have passed on ${HEAD_SHA}; waiting."
+            exit 0
+          fi
+
+          ALREADY_APPROVED="$(gh api --paginate "repos/$REPO/pulls/$PR_NUMBER/reviews" \
+            | jq -s --arg sha "$HEAD_SHA" \
+              '[ .[][] | select(.user.login == "github-actions[bot]" and .state == "APPROVED" and .commit_id == $sha) ] | length')"
+
+          if [ "$ALREADY_APPROVED" -ne 0 ]; then
+            echo "PR #${PR_NUMBER} is already approved at ${HEAD_SHA}."
+            exit 0
+          fi
+
+          gh pr review "$PR_NUMBER" --repo "$REPO" --approve \
+            --body "Auto-approved: all required checks passed on Renovate PR."

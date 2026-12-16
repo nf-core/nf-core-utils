@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Configured Renovate to group dependency updates (including majors, excluding `mise` Java updates) and squash-automerge them when required checks pass, with a workflow that auto-approves green `renovate[bot]` pull requests.
+
 ## [0.8.0] - 2026-12-16
 
 ### Added
