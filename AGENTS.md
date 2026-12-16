@@ -2,7 +2,7 @@
 
 `nf-core-utils` is a Nextflow plugin. Pipelines call the `@Function` methods of `NfUtilsExtension`, which delegate to the classes beside it.
 
-Run `mise run test` and the prek hooks before you finish, and fix what they report. They check the exported API, beta marks, changelog format, snapshots and this file, so none of that is repeated here. What they cannot check:
+Run `mise run check` before you finish and fix what it reports; `mise run test <pattern>` runs one spec, and `mise doctor project` says what this machine can't run. The checks cover the exported API, beta marks, changelog format, snapshots and this file, so none of that is repeated here. What they cannot check:
 
 - A test must be able to fail when the behavior is wrong. Do not assert a stub's own return value, restate the implementation, or re-check a setting the platform enforces.
 - A user-visible change gets a `CHANGELOG.md` line under `## [Unreleased]` and an update to the function's page in `docs/`.
