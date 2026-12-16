@@ -1,7 +1,31 @@
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   extends: ["local>nf-core/.github:renovate-config"],
+
+  // Updates that pass CI merge themselves, so a Renovate PR left open means CI failed on it.
+  // Renovate only requests reviewers once a PR's checks fail.
+  automerge: true,
+  // The org config uses branch automerge, but main only takes changes through a PR,
+  // and CI runs on pull requests, not on pushes to renovate/** branches.
+  automergeType: "pr",
+  platformAutomerge: true,
+  // A release must be 3 days old before Renovate proposes it, so a broken or
+  // malicious release has time to be yanked before it reaches main.
+  minimumReleaseAge: "3 days",
+
+  lockFileMaintenance: {
+    automerge: true,
+  },
+
   packageRules: [
+    {
+      // One weekly PR for every minor, patch, pin and digest update, whatever the manager.
+      // Majors keep a PR each, so a breaking release cannot hold back the rest.
+      matchUpdateTypes: ["minor", "patch", "pin", "pinDigest", "digest"],
+      groupName: "all non-major dependencies",
+      groupSlug: "all-non-major",
+      schedule: ["before 9am on Monday"],
+    },
     {
       // Nextflow is bumped by hand, with the supported versions in validation.yml
       matchDepNames: ["github:nextflow-io/nextflow"],
