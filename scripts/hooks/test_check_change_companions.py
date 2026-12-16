@@ -1,6 +1,9 @@
+import subprocess
+import tempfile
 import unittest
+from pathlib import Path
 
-from check_change_companions import missing_companions
+from check_change_companions import changed_files, missing_companions
 
 
 class MissingCompanionsTest(unittest.TestCase):
@@ -22,6 +25,36 @@ class MissingCompanionsTest(unittest.TestCase):
         missing = missing_companions(["src/main/groovy/A.groovy"], skip_changelog=True)
         self.assertEqual(len(missing), 1)
         self.assertIn("spec", missing[0])
+
+
+class ChangedFilesTest(unittest.TestCase):
+    def test_includes_committed_staged_unstaged_and_untracked_files(self):
+        with tempfile.TemporaryDirectory() as repo:
+            def git(*args):
+                subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], cwd=repo, check=True, capture_output=True)
+
+            def write(path):
+                (Path(repo) / path).parent.mkdir(parents=True, exist_ok=True)
+                (Path(repo) / path).write_text(path)
+
+            git("init", "-q", "-b", "main")
+            write("README.md")
+            git("add", ".")
+            git("commit", "-qm", "base")
+            git("switch", "-qc", "topic")
+            write("src/main/Committed.groovy")
+            git("add", ".")
+            git("commit", "-qm", "work")
+            write("src/main/Staged.groovy")
+            git("add", "src/main/Staged.groovy")
+            write("README.md.new")
+            (Path(repo) / "README.md").write_text("edited")
+            write("src/test/Untracked.groovy")
+
+            self.assertEqual(
+                changed_files("main", cwd=repo),
+                ["README.md", "README.md.new", "src/main/Committed.groovy", "src/main/Staged.groovy", "src/test/Untracked.groovy"],
+            )
 
 
 if __name__ == "__main__":
