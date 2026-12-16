@@ -47,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `completionEmail()` attaches the MultiQC report when it arrives as a nested list, as the pipeline template passes it (`[[path]]`). It logged `Could not read the MultiQC report` and sent the e-mail without it.
 - Citations put each `meta.yml` text field on one line, so a `description`, author or title over several lines no longer breaks the YAML of the MultiQC methods description ([#152](https://github.com/nf-core/nf-core-utils/issues/152)).
 - `getReferenceMetadata()` drops the empty lists nf-schema gives missing datasheet fields ([#148](https://github.com/nf-core/nf-core-utils/pull/148)).
 - Fixed `collectVersions()` turning a legacy `versions.yml` version such as `1.20` into `1.2` ([#129](https://github.com/nf-core/nf-core-utils/pull/129), [nf-core/tools#4500](https://github.com/nf-core/tools/issues/4500)).
