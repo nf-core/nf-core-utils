@@ -8,6 +8,12 @@
   // can't push to main as the org preset's branch automerge would. It opens a pull
   // request with GitHub's auto-merge turned on, and renovate-approve.yml approves it.
   automergeType: "pr",
+  // A release must be 3 days old before Renovate proposes it, so a broken or
+  // malicious release has time to be yanked before it reaches main.
+  minimumReleaseAge: "3 days",
+  lockFileMaintenance: {
+    automerge: true,
+  },
   packageRules: [
     {
       // One pull request a month for every minor, patch and digest update, from every
