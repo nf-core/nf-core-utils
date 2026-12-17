@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Beta: added `fastqHeader()`: the flowcell, lane, read, index and UMI of a FASTQ read header ([#165](https://github.com/nf-core/nf-core-utils/pull/165)).
+
 ## [0.8.0] - 2026-12-16
 
 ### Added

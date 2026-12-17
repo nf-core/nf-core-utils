@@ -23,6 +23,7 @@ import nextflow.Session
 import nextflow.Nextflow
 import nextflow.plugin.extension.Function
 import nextflow.plugin.extension.PluginExtensionPoint
+import nfcore.plugin.nextflow.FastqHeader
 import nfcore.plugin.nextflow.NextflowPipelineUtils
 import nfcore.plugin.nfcore.BooleanParam
 import nfcore.plugin.nfcore.NfcoreConfigValidator
@@ -244,6 +245,18 @@ class NfUtilsExtension extends PluginExtensionPoint {
     @Function
     boolean checkCondaChannels() {
         return NextflowPipelineUtils.checkCondaChannels()
+    }
+
+    /**
+     * Read the Illumina fields of a FASTQ file's first read header, for read groups.
+     * @param path A gzipped or plain FASTQ file: a Path or a path string, local or remote
+     * @return Map of the fields the header holds among instrument, run, flowcell, lane, read, index
+     *         and umi; empty, with a warning, when the file has no Illumina header
+     */
+    @Function
+    Map fastqHeader(Object path) {
+        log.warn1("fastqHeader() is beta: its arguments and output may change in a minor release")
+        return FastqHeader.read(NextflowPipelineUtils.toPath(path))
     }
 
     // --- Version Utilities ---
