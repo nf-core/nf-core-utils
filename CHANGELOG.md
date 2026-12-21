@@ -10,6 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Added the [migration guides](docs/migrations/index.md), starting with [Migrating to 1.0](docs/migrations/1.0.md) for pipelines on a 0.x release.
+- Added the `nf-core-utils-migration` agent skill by Maxime U Garcia under `skills/`. It moved here from [maxulysse/nf-core-utils-migration](https://github.com/maxulysse/nf-core-utils-migration), and this repository is now its home. Its function map points to [Migrating from the template utilities](docs/migrations/template-utilities.md) instead of repeating it. Install it with `npx skills add nf-core/nf-core-utils --skill nf-core-utils-migration`.
 - Added [Migrating from the template utilities](docs/migrations/template-utilities.md): replacing the pipeline template's helpers and utils subworkflows with plugin imports (checked on the generated template and nf-core/demo; a run against a 1.0 candidate is still to do).
 
 ## [0.8.0] - 2026-12-16
