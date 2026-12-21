@@ -30,26 +30,20 @@ jobs:
     if: github.repository == 'nf-core/nf-core-utils' && github.ref == 'refs/heads/main' && github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
-    permissions:
-      contents: read
-      actions: read
+    permissions: {}
     outputs:
       attempt: ${{ steps.access.outputs.attempt }}
     steps:
-      - name: Checkout authorization policy
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Authorize release actors and protected environment
+      - name: Check the selected commit
         id: access
         env:
-          GH_TOKEN: ${{ github.token }}
-          RELEASE_MEMBERS_READ_TOKEN: ${{ secrets.RELEASE_MEMBERS_READ_TOKEN }}
           EXPECTED_SHA: ${{ inputs.expected_sha }}
         run: |
           set -euo pipefail
-          python3 scripts/release/check_release_access.py .github/release-access.json
+          if [[ -n "$EXPECTED_SHA" && "${EXPECTED_SHA,,}" != "$GITHUB_SHA" ]]; then
+            echo '::error::expected_sha must be the full selected release commit'
+            exit 1
+          fi
           echo "attempt=$GITHUB_RUN_ATTEMPT" >> "$GITHUB_OUTPUT"
 
   dry_run:
@@ -94,20 +88,9 @@ jobs:
           [[ "$GITHUB_REF" == refs/heads/main ]] || { echo '::error::Run releases from main'; exit 1; }
           [[ "$VERSION" =~ ^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$ ]] || { echo '::error::Expected a stable version such as 0.7.0'; exit 1; }
           [[ -n "$NPR_API_KEY" ]] || { echo '::error::Configure the NPR_API_KEY Actions secret'; exit 1; }
-          grep -Fxq "version = '$VERSION'" build.gradle || { echo '::error::Version does not match build.gradle'; exit 1; }
-          for config in validation/nextflow.config validation/nf-test.config validation/citations-on-the-fly/nextflow.config validation/topic-channel-citations/nextflow.config validation/config-validation/startup-checks.sh; do
-            grep -Fq "id 'nf-core-utils@$VERSION'" "$config" ||
-              grep -Fq "options \"-plugins nf-core-utils@$VERSION " "$config" ||
-              { echo "::error::Update the plugin pin in $config"; exit 1; }
-          done
-          heading=$(grep -F "## [$VERSION] - " CHANGELOG.md) || { echo '::error::Add a dated changelog section'; exit 1; }
-          [[ "$heading" =~ ^##\ \[.*\]\ -\ [0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] || { echo '::error::Add a dated changelog section'; exit 1; }
-          awk -v heading="## [$VERSION] - " '
-            index($0, heading) == 1 { capture = 1; next }
-            capture && /^## / { exit }
-            capture { print }
-          ' CHANGELOG.md > "$RUNNER_TEMP/release-notes.md"
-          grep -q '^- ' "$RUNNER_TEMP/release-notes.md"
+          # build.gradle, every validation pin and a dated changelog section must name this version.
+          python3 scripts/release/prepare_release.py check "$VERSION"
+          python3 scripts/release/prepare_release.py notes "$VERSION" > "$RUNNER_TEMP/release-notes.md"
 
           # An absent tag exits with 2. Treat transport/authentication failures separately.
           status=0
@@ -119,15 +102,15 @@ jobs:
             exit 1
           fi
           status=$(curl --silent --show-error --output "$RUNNER_TEMP/registry-before.json" --write-out '%{http_code}' "https://registry.nextflow.io/api/v1/plugins/nf-core-utils/$VERSION")
-          [[ "$status" == 404 ]] || { echo "::error::Expected an unpublished registry version, received HTTP $status. See README recovery instructions."; exit 1; }
+          [[ "$status" == 404 ]] || { echo "::error::Expected an unpublished registry version, received HTTP $status. See docs/releasing.md, When a release fails."; exit 1; }
 
       - name: Set up tools
-        uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          version: 2026.11.5
+          version: 2026.12.10
 
       - name: Set up Gradle and cache
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       - name: Conda setup
         uses: conda-incubator/setup-miniconda@be893c923ea9cf1cf7cd510fbdde27c7e18cbdcb # v4.1.0

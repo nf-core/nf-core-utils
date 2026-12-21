@@ -1,6 +1,7 @@
 package nfcore.plugin.nfcore
 
 import groovy.json.JsonSlurper
+import spock.lang.Issue
 import spock.lang.Specification
 import spock.lang.TempDir
 
@@ -45,9 +46,9 @@ class NfcoreCitationFormatsTest extends Specification {
         def citations = [gfatools: entry]
 
         expect:
-        entry.citation == 'gfatools'
+        entry.info == [homepage: 'https://github.com/lh3/gfatools']
+        entry.citation == "gfatools (<a href='https://github.com/lh3/gfatools'>https://github.com/lh3/gfatools</a>)"
         entry.bibliography == "<li>gfatools. <a href='https://github.com/lh3/gfatools'>https://github.com/lh3/gfatools</a>.</li>"
-        NfcoreCitationUtils.formatShortCitation('gfatools', info, '0.5') == "gfatools (0.5, <a href='https://github.com/lh3/gfatools'>https://github.com/lh3/gfatools</a>)"
         !NfcoreCitationFormats.bibtex(citations).contains('doi')
         !NfcoreCitationFormats.cslJson(citations).contains('DOI')
     }
@@ -100,5 +101,56 @@ class NfcoreCitationFormatsTest extends Specification {
 }
 '''
         }
+    }
+
+    @Issue("https://github.com/nf-core/nf-core-utils/pull/51")
+    def "shortCitation distinguishes single and multiple authors: #author"() {
+        expect:
+        shortCitation([publication: [author: author, year: 2021]], '1.21') == "tool (1.21, ${reference} (2021))"
+        shortCitation([author: author, year: 2021], '1.21') == "tool (1.21, ${reference} (2021))"
+
+        where:
+        author                                       | reference
+        'Andrews S'                                  | 'Andrews'
+        'Andrews, S.'                                | 'Andrews'
+        'van der Walt, S.'                           | 'van der Walt'
+        'Smith-Jones, A. B.'                         | 'Smith-Jones'
+        'Einstein, A., Feynman, R. P. & Hawking, S.' | 'Einstein <em>et al.</em>'
+        'Smith, J. & Jones, B.'                      | 'Smith <em>et al.</em>'
+        'Smith, J., Jones, B.'                       | 'Smith <em>et al.</em>'
+        'Danecek P, Bonfield JK, et al.'             | 'Danecek <em>et al.</em>'
+        'Smith J & Jones B'                          | 'Smith <em>et al.</em>'
+        'Smith J and Jones B'                        | 'Smith <em>et al.</em>'
+        'Li H et al.'                                | 'Li <em>et al.</em>'
+    }
+
+    def "shortCitation falls back to doi, then url, then description"() {
+        expect:
+        shortCitation([doi: '10.1093/bioinformatics/btw354'], '1.21') == "tool (1.21, <a href='https://doi.org/10.1093/bioinformatics/btw354'>doi: 10.1093/bioinformatics/btw354</a>)"
+        shortCitation([homepage: 'https://github.com/lh3/seqtk'], '1.4') == "tool (1.4, <a href='https://github.com/lh3/seqtk'>https://github.com/lh3/seqtk</a>)"
+        shortCitation([description: 'A tool']) == 'tool (A tool)'
+        shortCitation([:]) == 'tool'
+    }
+
+    @Issue('https://github.com/nf-core/nf-core-utils/issues/152')
+    def "a tool without a homepage is cited with its documentation, else its tool_dev_url, before its description"() {
+        given:
+        def docs = 'https://www.gnu.org/software/gzip/manual/gzip.html'
+        def dev = 'https://git.savannah.gnu.org/cgit/gzip.git'
+
+        expect:
+        shortCitation([documentation: docs, tool_dev_url: dev, description: 'A tool'], '1.13') == "tool (1.13, <a href='${docs}'>${docs}</a>)"
+        shortCitation([tool_dev_url: dev, description: 'A tool'], '1.13') == "tool (1.13, <a href='${dev}'>${dev}</a>)"
+        shortCitation([homepage: 'https://www.gnu.org/software/gzip/', documentation: docs]) == "tool (<a href='https://www.gnu.org/software/gzip/'>https://www.gnu.org/software/gzip/</a>)"
+        NfcoreCitationFormats.bibliography(NfcoreCitationFormats.referenceOf('tool', [documentation: docs])) == "<li>tool. <a href='${docs}'>${docs}</a>.</li>"
+    }
+
+    def "shortCitation omits the version segment when no version is known"() {
+        expect:
+        shortCitation([publication: [author: 'Andrews S', year: 2010]]) == 'tool (Andrews (2010))'
+    }
+
+    private static String shortCitation(Map info, String version = null) {
+        NfcoreCitationFormats.shortCitation(NfcoreCitationFormats.referenceOf('tool', info, version))
     }
 }

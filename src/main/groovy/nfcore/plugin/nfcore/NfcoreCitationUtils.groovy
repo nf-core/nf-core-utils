@@ -18,6 +18,10 @@ package nfcore.plugin.nfcore
 
 import groovy.util.logging.Slf4j
 import nextflow.Session
+import nextflow.script.types.Record
+import nfcore.plugin.nextflow.NextflowPipelineUtils
+import java.nio.file.Files
+import java.nio.file.FileSystems
 import java.nio.file.Path
 import org.yaml.snakeyaml.Yaml
 
@@ -32,13 +36,16 @@ class NfcoreCitationUtils {
 
     /**
      * Generate citation for a tool from meta.yml at the module level
-     * @param metaFilePath Path to the meta.yml file (String or File)
+     * @param metaFilePath Path to the meta.yml file (String, File or Path)
      * @return Map containing tool citations for the module
      */
     static Map generateModuleToolCitation(Object metaFilePath) {
-        File file = metaFilePath instanceof File ? metaFilePath : new File(metaFilePath.toString())
-        if (!file.exists()) {
-            throw new IllegalArgumentException("meta.yml file not found at: ${file.getAbsolutePath()}")
+        // Read through the Path: new File() loses the file system of a remote path
+        Path file = metaFilePath instanceof File ? metaFilePath.toPath() : NextflowPipelineUtils.toPath(metaFilePath)
+        if (file == null || !Files.exists(file)) {
+            // A remote path's toString() drops its scheme and host; its URI keeps them
+            def location = file?.fileSystem == FileSystems.default ? file.toAbsolutePath() : file?.toUri()
+            throw new IllegalArgumentException("meta.yml file not found at: ${location}")
         }
         def yaml = new Yaml()
         Map meta
@@ -50,19 +57,7 @@ class NfcoreCitationUtils {
 
         tools.each { toolEntry ->
             toolEntry.each { toolName, toolInfo ->
-                def citation = toolName
-                def bibEntry = null
-
-                if (toolInfo instanceof Map) {
-                    citation = formatCitationFromData(toolName, toolInfo as Map)
-                    bibEntry = formatBibliographyFromData(toolName, toolInfo as Map)
-                }
-
-                moduleCitations[toolName] = [
-                        citation    : citation,
-                        bibliography: bibEntry,
-                        info        : toolInfo
-                ]
+                moduleCitations[toolName] = NfcoreCitationFormats.citationEntry(toolName as String, toolInfo instanceof Map ? toolInfo as Map : [:])
             }
         }
 
@@ -96,6 +91,7 @@ class NfcoreCitationUtils {
         def bibEntries = collectedCitations.values()
                 .findAll { it.bibliography }
                 .collect { it.bibliography }
+                .unique()  // tools sharing one publication render its entry once
 
         return bibEntries.join(" ")
     }
@@ -117,11 +113,7 @@ class NfcoreCitationUtils {
 
                 // Convert citation data to standard format
                 if (citationData instanceof Map) {
-                    citations[tool] = [
-                        citation: formatCitationFromData(tool, citationData),
-                        bibliography: formatBibliographyFromData(tool, citationData),
-                        info: citationData
-                    ]
+                    citations[tool] = NfcoreCitationFormats.citationEntry(tool as String, citationData as Map)
                 } else {
                     // Handle simple string citations
                     citations[tool] = [
@@ -190,13 +182,13 @@ class NfcoreCitationUtils {
      */
     static List<List> convertMetaYamlToTopicFormat(String metaFilePath, String moduleName = null) {
         try {
-            def file = new File(metaFilePath)
-            if (!file.exists()) {
+            Path file = NextflowPipelineUtils.toPath(metaFilePath)
+            if (file == null || !Files.exists(file)) {
                 return []
             }
 
             if (!moduleName) {
-                moduleName = file.getParentFile()?.getName() ?: 'unknown'
+                moduleName = file.parent?.fileName?.toString() ?: 'unknown'
             }
 
             def yaml = new Yaml()
@@ -219,56 +211,6 @@ class NfcoreCitationUtils {
             log.warn("Could not convert meta.yml to topic format: ${e.message}")
             return []
         }
-    }
-
-    /**
-     * Format citation text from citation data
-     *
-     * @param toolName Name of the tool
-     * @param citationData Citation data map
-     * @return Formatted citation string
-     */
-    private static String formatCitationFromData(String toolName, Map citationData) {
-        def citation = toolName
-        def doi = NfcoreCitationFormats.referenceOf(toolName, citationData).doi
-        if (doi) {
-            citation += " (DOI: ${doi})"
-        } else if (citationData.description) {
-            citation += " (${citationData.description})"
-        }
-        return citation
-    }
-
-    /**
-     * Format bibliography entry from citation data
-     *
-     * @param toolName Name of the tool
-     * @param citationData Citation data map
-     * @return Formatted bibliography HTML
-     */
-    private static String formatBibliographyFromData(String toolName, Map citationData) {
-        def pub = NfcoreCitationFormats.publicationOf(citationData)
-        def ref = NfcoreCitationFormats.referenceOf(toolName, citationData)
-        def link = ref.doi ? "doi: <a href='https://doi.org/${ref.doi}'>${ref.doi}</a>" : ref.url ? "<a href='${ref.url}'>${ref.url}</a>" : null
-
-        // Publication present: academic-style reference "Author. (year). title. source. doi: link".
-        // The meta-schema treats publication as all-or-nothing; field guards keep entries clean
-        // while modules migrate to the full object (some still carry a partial publication).
-        if (pub) {
-            def author = pub.author?.toString()?.replaceAll(/\.\s*$/, '') ?: ""
-            def parts = []
-            if (author) parts << author
-            if (pub.year) parts << "(${pub.year})"
-            if (pub.title) parts << pub.title
-            if (pub.source) parts << pub.source
-            if (link) parts << link
-            return "<li>${parts.join('. ')}.</li>"
-        }
-
-        // No publication object: identify by tool name, linking out via DOI or homepage.
-        def parts = [toolName]
-        if (link) parts << link
-        return "<li>${parts.join('. ')}.</li>"
     }
 
     /**
@@ -316,19 +258,19 @@ class NfcoreCitationUtils {
      * Extract citation from meta.yml file for topic channel emission
      * Used by processes to emit citation data at runtime
      *
-     * @param metaYmlPath Path to the module's meta.yml file (typically "${moduleDir}/meta.yml")
+     * @param metaYmlPath Path to the module's meta.yml file (String or Path, typically "${moduleDir}/meta.yml")
      * @return List in topic channel format [module_name, tool_name, citation_data] or empty list if error
      */
-    static List getCitation(String metaYmlPath) {
+    static List getCitation(Object metaYmlPath) {
         try {
-            File metaFile = new File(metaYmlPath)
-            if (!metaFile.exists()) {
+            Path metaFile = NextflowPipelineUtils.toPath(metaYmlPath)
+            if (metaFile == null || !Files.exists(metaFile)) {
                 log.warn("meta.yml not found at ${metaYmlPath}")
                 return []
             }
 
             // Extract module name from path (e.g., "modules/nf-core/fastqc/meta.yml" -> "FASTQC")
-            def moduleName = extractModuleNameFromPath(metaYmlPath)
+            def moduleName = extractModuleNameFromPath(metaFile.toString())
 
             // Parse meta.yml and extract tools
             def yaml = new Yaml()
@@ -457,17 +399,22 @@ class NfcoreCitationUtils {
      * no per-module changes — the basis for citations that match what ran.
      *
      * Expects each entry to be a [process, tool, version] tuple, i.e. the topic
-     * collected with {@code .collect(flat: false)}.
+     * collected with {@code .collect(flat: false)}, or a record(process, tool, version)
+     * as emitted by typed processes.
      *
-     * @param topicVersions Collected 'versions' topic data ([process, tool, version] tuples)
+     * @param topicVersions Collected 'versions' topic data ([process, tool, version] tuples or records)
      * @return Sorted, de-duplicated list of tool names (never null)
      */
     static List<String> toolsFromVersionsTopic(List topicVersions) {
         if (!topicVersions) return []
-        def tuples = topicVersions.findAll { it instanceof List && it.size() >= 2 }
-        if (tuples.isEmpty()) {
+        def converted = versionTuples(topicVersions)
+        def incompleteRecords = [topicVersions, converted].transpose().count { entry, tuple -> entry instanceof Record && tuple == null }
+        if (incompleteRecords) {
+            log.warn("toolsFromVersionsTopic skipped ${incompleteRecords} versions record(s) without process, tool and version fields")
+        }
+        def tuples = converted.findAll { it instanceof List && it.size() >= 2 }
+        if (tuples.isEmpty() && topicVersions.size() > incompleteRecords) {
             log.warn("toolsFromVersionsTopic received ${topicVersions.size()} item(s) but no [process, tool, version] tuples — collect the versions topic with .collect(flat: false) to preserve tuples")
-            return []
         }
         return tuples.collect { it[1]?.toString()?.trim() }.findAll { it }.unique().sort()
     }
@@ -477,12 +424,12 @@ class NfcoreCitationUtils {
      *
      * Keeps the first version seen per tool (tool names preserved as emitted).
      *
-     * @param topicVersions Collected 'versions' topic data ([process, tool, version] tuples)
+     * @param topicVersions Collected 'versions' topic data ([process, tool, version] tuples or records)
      * @return Map of tool name -> version (never null)
      */
     static Map toolVersionsFromTopic(List topicVersions) {
         def versions = [:]
-        topicVersions?.each { entry ->
+        versionTuples(topicVersions).each { entry ->
             if (entry instanceof List && entry.size() >= 3 && entry[1] != null) {
                 def tool = entry[1].toString().trim()
                 def ver = entry[2]?.toString()?.trim()
@@ -492,13 +439,21 @@ class NfcoreCitationUtils {
         return versions
     }
 
+    private static List versionTuples(List topicVersions) {
+        return (topicVersions ?: []).collect { entry ->
+            entry instanceof Record ? SoftwareVersionReport.versionRecordTuple((Record) entry) : entry
+        }
+    }
+
     /**
      * Reduce a name-keyed map to only the tools that actually ran.
      *
      * Matching is exact first, then case-insensitive, so versions-topic names
-     * (e.g. "FastQC") line up with meta.yml tool keys (e.g. "fastqc"). Tools that
-     * ran but have no entry are logged so authors can add them. Value-agnostic:
-     * works on formatted-citation maps or raw meta.yml info maps alike.
+     * (e.g. "FastQC") line up with meta.yml tool keys (e.g. "fastqc"), then also
+     * without a conda {@code bioconductor-} or {@code r-} package prefix (e.g.
+     * "bioconductor-edger" and "edgeR"). Tools that ran but have no entry are
+     * logged so authors can add them. Value-agnostic: works on formatted-citation
+     * maps or raw meta.yml info maps alike.
      *
      * @param allCitations Map keyed by tool name (formatted citations or raw info)
      * @param toolsUsed Tool names that executed (e.g. from {@link #toolsFromVersionsTopic})
@@ -508,10 +463,11 @@ class NfcoreCitationUtils {
         if (!allCitations || !toolsUsed) return [:]
 
         def byLowerName = allCitations.collectEntries { name, _entry -> [name.toString().toLowerCase(), name] }
+        def byToolKey = allCitations.collectEntries { name, _entry -> [toolKey(name), name] }
 
         def selected = [:]
         toolsUsed.each { tool ->
-            def key = allCitations.containsKey(tool) ? tool : byLowerName[tool.toString().toLowerCase()]
+            def key = allCitations.containsKey(tool) ? tool : byLowerName[tool.toString().toLowerCase()] ?: byToolKey[toolKey(tool)]
             if (key != null) {
                 selected[key] = allCitations[key]
             } else {
@@ -522,26 +478,11 @@ class NfcoreCitationUtils {
     }
 
     /**
-     * Build a publication-style short citation for a single tool:
-     * {@code tool (version, Author et al. year)}.
-     *
-     * The reference segment is the short author + year when meta.yml provides
-     * them, otherwise it falls back to {@code doi: ...}, then the homepage url,
-     * then the description. The version segment is omitted when unknown.
-     *
-     * @param tool Tool name (display)
-     * @param info Raw meta.yml tool info (doi, homepage, description, publication.author, publication.year)
-     * @param version Tool version (optional)
-     * @return Short citation as HTML (DOI/homepage link, {@code <em>et al.</em>}) for a methods paragraph, not plain text
+     * A tool name without case or a conda {@code bioconductor-} or {@code r-} package
+     * prefix: versions usually name the conda package, meta.yml the tool.
      */
-    static String formatShortCitation(String tool, Map info, String version = null) {
-        def parts = []
-        if (version) parts << version
-        def ref = NfcoreCitationFormats.referenceOf(tool, info)
-        def text = shortReference(ref, info?.description)
-        def href = ref.doi ? "https://doi.org/${ref.doi}" : ref.url
-        if (text) parts << (href ? "<a href='${href}'>${text}</a>" : text)
-        return parts ? "${tool} (${parts.join(', ')})" : tool.toString()
+    private static String toolKey(Object name) {
+        return name.toString().trim().toLowerCase().replaceFirst(/^(bioconductor|r)-/, '')
     }
 
     /**
@@ -559,26 +500,22 @@ class NfcoreCitationUtils {
      * (e.g. a MultiQC plugin like {@code multiqcsav}); they are resolved from
      * meta.yml just like the rest, with no version segment.
      *
-     * @param topicVersions Collected 'versions' topic data ([process, tool, version] tuples)
-     * @param metaFilePaths Paths to module meta.yml files
+     * @param topicVersions Collected 'versions' topic data ([process, tool, version] tuples or records)
+     * @param metaFilePaths Paths to module meta.yml files (String or Path)
      * @param extraTools Extra tool names to cite even though they did not emit a version
      * @return Citations map (tool -> [citation, bibliography, info, version]) for tools that ran
      */
-    static Map citationsOnTheFly(List topicVersions, List<String> metaFilePaths, List<String> extraTools = []) {
+    static Map citationsOnTheFly(List topicVersions, List metaFilePaths, List<String> extraTools = []) {
         def toolsUsed = (toolsFromVersionsTopic(topicVersions) + (extraTools ?: [])).unique().sort()
-        def versionByLower = toolVersionsFromTopic(topicVersions)
-            .collectEntries { tool, ver -> [tool.toString().toLowerCase(), ver] }
+        def versions = toolVersionsFromTopic(topicVersions)
+        def versionByLower = versions.collectEntries { tool, ver -> [tool.toString().toLowerCase(), ver] }
+        def versionByToolKey = versions.collectEntries { tool, ver -> [toolKey(tool), ver] }
         def toolInfo = collectToolInfo(metaFilePaths)
         def selected = filterCitationsByTools(toolInfo, toolsUsed)
 
         return selected.collectEntries { tool, info ->
-            def version = versionByLower[tool.toString().toLowerCase()]
-            [(tool): [
-                citation    : formatShortCitation(tool.toString(), info as Map, version),
-                bibliography: formatBibliographyFromData(tool.toString(), info as Map),
-                info        : info,
-                version     : version
-            ]]
+            def version = versionByLower[tool.toString().toLowerCase()] ?: versionByToolKey[toolKey(tool)]
+            [(tool): NfcoreCitationFormats.citationEntry(tool.toString(), info as Map, version)]
         }
     }
 
@@ -612,7 +549,7 @@ class NfcoreCitationUtils {
      * Collect raw meta.yml tool info keyed by tool name, reusing {@link #getCitation}
      * for parsing (handles missing/malformed files gracefully).
      */
-    private static Map collectToolInfo(List<String> metaFilePaths) {
+    private static Map collectToolInfo(List metaFilePaths) {
         def info = [:]
         metaFilePaths?.each { path ->
             getCitation(path).each { tuple ->
@@ -622,35 +559,5 @@ class NfcoreCitationUtils {
             }
         }
         return info
-    }
-
-    /**
-     * Short reference for the inline citation in Harvard style:
-     * "Surname (year)" or "Surname et al. (year)" when an author is known,
-     * else "doi: ...", else the homepage url, else description.
-     */
-    private static String shortReference(Map ref, Object description) {
-        if (ref.author) {
-            def sa = shortAuthor(ref.author as String)
-            return ref.year ? "${sa} (${ref.year})" : sa
-        }
-        if (ref.doi) return "doi: ${ref.doi}"
-        return ref.url ?: description?.toString() ?: ''
-    }
-
-    /**
-     * Reduce an author string to "Surname" (single author) or "Surname <em>et al.</em>"
-     * (multiple). Recognize Harvard "Surname, Initials" pairs as well as legacy
-     * "Surname Initials" lists. In Harvard names, preserve compound surnames and
-     * do not mistake the comma before initials for an author separator.
-     */
-    private static String shortAuthor(String author) {
-        def authors = author.split(/\s+(?:&|and)\s+/)
-        def first = authors[0].split(',')*.trim()
-        def harvard = first.size() > 1 && first[1] ==~ /(?:\p{Lu}\.?\s*)+/
-        def surname = harvard ? first[0] : first[0].split(/\s+/)[0]
-        def multiple = authors.size() > 1 || author.toLowerCase().contains('et al') ||
-            first.size() > (harvard ? 2 : 1)
-        return multiple ? "${surname} <em>et al.</em>" : surname
     }
 }

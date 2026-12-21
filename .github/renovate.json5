@@ -1,10 +1,32 @@
 {
   $schema: "https://docs.renovatebot.com/renovate-schema.json",
   extends: ["local>nf-core/.github:renovate-config"],
+  // Merge every update whose checks pass. Only an update that fails CI stays open,
+  // and only then does Renovate request the org preset's reviewers.
+  automerge: true,
+  // nf-core's org ruleset needs a pull request with one approval on main, so Renovate
+  // can't push to main as the org preset's branch automerge would. It opens a pull
+  // request with GitHub's auto-merge turned on, and renovate-approve.yml approves it.
+  automergeType: "pr",
   packageRules: [
+    {
+      // One pull request a month for every minor, patch and digest update, from every
+      // manager. Majors stay one pull request each, so one that breaks holds up nothing else.
+      matchUpdateTypes: ["minor", "patch", "pin", "pinDigest", "digest"],
+      groupName: "all non-major dependencies",
+      groupSlug: "all-minor-patch",
+      schedule: ["* 0-3 1 * *"],
+    },
     {
       // Nextflow is bumped by hand, with the supported versions in validation.yml
       matchDepNames: ["github:nextflow-io/nextflow"],
+      enabled: false,
+    },
+    {
+      // Java is bumped by hand to the JDK Nextflow supports. Renovate's mise.lock update
+      // for Java also drops the platform checksums, so its Java PRs fail on mise's lock.
+      matchManagers: ["mise"],
+      matchDepNames: ["java"],
       enabled: false,
     },
   ],

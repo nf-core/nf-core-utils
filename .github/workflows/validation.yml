@@ -22,7 +22,7 @@ jobs:
       fail-fast: false
       matrix:
         # Latest patch of every supported stable line, plus the minimum supported version (25.10.4).
-        nextflow: ["25.10.4", "25.10.8", "26.04.7", "26.10.2"]
+        nextflow: ["25.10.4", "25.10.9", "26.04.9", "26.10.6"]
     env:
       NXF_VER: ${{ matrix.nextflow }}
 
@@ -31,12 +31,12 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up tools
-        uses: jdx/mise-action@b44d12e7d0d8ee7461bb893e1b1993500433185b # v5.2.7
+        uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
         with:
-          version: 2026.11.5
+          version: 2026.12.10
 
       - name: Set up Gradle and cache
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
 
       - name: Install snapshot diff formatter
         run: python -m pip install pdiff

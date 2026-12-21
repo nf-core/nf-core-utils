@@ -2,7 +2,7 @@ plugins {
     id 'io.nextflow.nextflow-plugin' version '1.0.0-beta.12'
 }
 
-version = '0.7.0'
+version = '0.9.0-dev'
 
 nextflowPlugin {
     nextflowVersion = '25.10.4'
@@ -21,6 +21,10 @@ dependencies {
 }
 
 test {
+    // PublicApiContractTest and ArchitectureRulesTest read these files
+    inputs.files('CHANGELOG.md', 'build.gradle')
+    inputs.dir('docs')
+    inputs.dir('src')
     def isAgent = ['CLAUDECODE', 'REPL_ID', 'AGENT'].any { System.getenv(it) }
     testLogging {
         events = isAgent ? ['failed'] : ['passed', 'skipped', 'failed']

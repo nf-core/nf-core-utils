@@ -81,6 +81,15 @@ class PipelineExecutionContext {
     }
 
     /**
+     * The pipeline name for log messages: the manifest name (e.g. "nf-core/rnaseq"), as the
+     * pipeline template uses, else the project name. The project name of a local run is the
+     * script name (e.g. "main.nf").
+     */
+    String pipelineName() {
+        return workflowName != 'unknown' ? workflowName : projectName
+    }
+
+    /**
      * Session adapter — the single place that reads a live Nextflow Session.
      *
      * @param session a Nextflow Session, or null for safe defaults

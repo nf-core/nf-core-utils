@@ -18,7 +18,7 @@ mise tasks ls
 ```
 
 `mise.toml` defines the development commands and tools: Temurin Java 21 (required
-by the Gradle plugin), Nextflow 26.10.2, nf-test 0.9.3, and uv 0.13.7. `mise.lock` records exact
+by the Gradle plugin), Nextflow 26.10.6, nf-test 0.9.5, and uv 0.13.7. `mise.lock` records exact
 versions and checksums for Linux and macOS on x64 and ARM64. CI uses the same
 configuration via `jdx/mise-action`.
 
@@ -57,7 +57,10 @@ To build the plugin:
 mise run assemble
 ```
 
-Run unit tests with `mise run test` and end-to-end tests with `mise run validate`.
+Run unit tests with `mise run test` (or `mise run test '*CitationUtilsTest'` for one
+spec) and end-to-end tests with `mise run validate`. `mise run check` runs what CI
+runs on a pull request apart from validation, and `mise doctor project` reports
+what your machine is missing for these tasks, such as Conda or network access.
 Validation installs the plugin first. Regenerate snapshots only for intended
 behavior changes with `mise run update-snapshots`.
 
@@ -67,9 +70,13 @@ The plugin requires Nextflow 25.10.4 or newer, as declared in `build.gradle`.
 CI runs the full end-to-end suite, including startup warning counts and exit
 statuses, on every supported stable release line: 25.10, 26.04, and 26.10.
 The [validation matrix](.github/workflows/validation.yml) pins the latest patch of
-each line (25.10.8, 26.04.7, and 26.10.2), plus the minimum 25.10.4 for the
+each line (25.10.9, 26.04.9, and 26.10.6), plus the minimum 25.10.4 for the
 startup-validation regression. Keep this matrix current when adopting a new stable release line or
 changing the minimum supported version; edge releases are not part of it.
+
+The examples in `docs/` use the strict syntax (`params {}` blocks and
+`onComplete:`/`onError:` workflow sections). It is the default from Nextflow
+26.04; on 25.10, run them with `export NXF_SYNTAX_PARSER=v2`.
 
 To run the same suite against a matrix version locally, override the Nextflow
 runtime without changing the locked development toolchain:
@@ -102,101 +109,11 @@ Gradle cache; run `mise run validate` for end-to-end validation.
 The plugin can be tested without a local Nextflow installation:
 
 1. Build and install the plugin to your local Nextflow installation: `mise run install`
-2. Run a pipeline with the plugin: `mise exec -- nextflow run hello -plugins nf-core-utils@0.1.0`
+2. Run a pipeline with the plugin, at the `version` set in `build.gradle`: `mise exec -- nextflow run hello -plugins nf-core-utils@<version>`
 
 ## Publish a release
 
-Use the manually triggered [Publish plugin release workflow](.github/workflows/release.yml).
-It publishes the commit selected when the workflow starts, not a later main-branch commit.
-
-The [release access controls](docs/release-access-control.md) document
-the team, environment, credential, and tag boundaries and their limits.
-Team IDs are verified and independent second-person approval is required.
-The checked-in activation flag remains off until credential setup and native
-approval validation are complete; release attempts fail closed in that state.
-The `expected_sha` input optionally binds a manual dispatch to a
-full commit SHA; automation must supply the main commit it checked. It is not an
-authorization override. Existing publication and partial-release checks still apply.
-
-### One-time setup
-
-Configure the protected `plugin-release` environment as documented in the
-access controls: core/infrastructure reviewers, self-review prevention, no admin
-bypass, and the main branch only. Verify both reviewers persist on read-back.
-Provide a separate organization Members-read credential as
-`RELEASE_MEMBERS_READ_TOKEN` for the read-only authorization preflight.
-Store `NPR_API_KEY` only in the protected environment; audit and remove broader
-repository/shared-organization copies only after secure migration and recovery
-are verified. Never delete the working copy before the protected replacement is ready.
-The token must authorize publishing `nf-core-utils` for the `nf-core` provider in the Nextflow Plugin Registry.
-Enter the token through GitHub's secret input, not in source code, command arguments, or chat.
-The existing `nf_core_bot_auth_token` must also be available to the documentation workflow for its dispatch to `nf-core/website`.
-
-### Test controls without publishing
-
-Select `dry_run` when dispatching `release.yml`. The version input is ignored
-in this mode; authorization and independent environment approval still apply.
-The publisher job is unconditionally excluded by the dry-run input, and the
-replacement job uses a read-only token and never references publisher secrets.
-It cannot upload a package, create a tag/release or dispatch documentation.
-For example, this does **not** republish the already released 0.7.0:
-
-```bash
-gh workflow run release.yml --repo nf-core/nf-core-utils --ref main \
-  -f version=0.7.0 -F dry_run=true
-```
-
-With activation disabled or credentials incomplete, a dry run must fail in
-authorization before either environment approval or publisher execution.
-Successful allowed-actor, denied-actor, self-approval and rerun tests are required
-before considering the controls operational; offline tests alone are insufficient.
-
-### Release a prepared version
-
-1. Compare main with the latest published tag. Use a minor version for new public functions and a patch version for compatible fixes.
-2. Set `version` in `build.gradle` and update the explicit `nf-core-utils@<version>` pins in `validation/`.
-3. Add a dated section to the [changelog](./CHANGELOG.md). Keep previously released entries under their original version.
-4. Commit the release preparation and land it on main through the repository's review process.
-5. In GitHub Actions, select **Publish plugin release**, choose **main**, and enter the prepared version without a `v` prefix.
-   Alternatively, run this command, replacing `0.7.0` with the prepared version:
-
-   ```bash
-   gh workflow run release.yml --repo nf-core/nf-core-utils --ref main -f version=0.7.0
-   ```
-
-The workflow rejects existing tags, GitHub releases, and registry versions. It then:
-
-- Builds the plugin and runs unit tests and end-to-end validation.
-- Publishes to the Nextflow Plugin Registry and checks the package's SHA-512 checksum.
-- Downloads the published plugin into a fresh cache and reruns end-to-end validation against that download.
-- Creates the GitHub release and tag at the tested commit, using the changelog as release notes.
-- Dispatches `website-docs.yml` to request the documentation update on nf-co.re.
-
-Check both the release run and the separate documentation workflow before reporting their status.
-A successful docs dispatch requests a website update; it does not prove that the resulting website pull request has merged.
-The release run retains its package, test evidence, registry metadata, and release notes as the `release-evidence` artifact.
-
-### Recover a partial release
-
-If the run fails before registry publication, fix the cause and rerun after confirming that the version is still unpublished.
-If publication may have started, inspect the exact registry version before retrying:
-
-```bash
-curl --fail --silent --show-error \
-  'https://registry.nextflow.io/api/v1/plugins/nf-core-utils/<version>'
-```
-
-Once a version is published, the workflow intentionally refuses to republish it.
-Use the failed run's commit and `release-evidence` artifact to verify the registry checksum and finish fresh-download validation before creating any missing GitHub release.
-If only the documentation dispatch failed, rerun `website-docs.yml` with the existing release tag as `ref_name`.
-Preserve published versions and tags. Fix a defective published package in a new version rather than replacing it.
-
-### Publish locally when CI is unavailable
-
-`releasePlugin` uploads the plugin to `https://registry.nextflow.io/api`. It does not run tests, create Git tags, or create GitHub releases.
-For an explicitly authorized local release, follow the same checks and ordering as the workflow.
-Set `npr.apiKey` in `$HOME/.gradle/gradle.properties`, or use `NPR_API_KEY`, then run `mise run release` only after testing.
-Check the actual Nextflow and nf-test versions: personal tools earlier in `PATH` can override mise's tools.
-For isolated local validation, use the executables from `mise which`, an empty `NXF_HOME`, and a temporary `CONDARC` containing the `conda-forge` and `bioconda` channels.
-Keep nf-test's default work directory so snapshot path normalization stays stable. Change neither personal configuration nor snapshots to make a release check pass.
-No pull request to the legacy plugin index is needed.
+[docs/releasing.md](docs/releasing.md) is the release process: preparing a version
+with `mise run release-prep`, publishing through the
+[Publish plugin release workflow](.github/workflows/release.yml), and recovering
+from a partial release.
