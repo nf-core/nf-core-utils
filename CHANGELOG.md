@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Added the [migration guides](docs/migrations/index.md), starting with [Migrating to 1.0](docs/migrations/1.0.md) for pipelines on a 0.x release.
+
 ## [0.8.0] - 2026-12-16
 
 ### Added
