@@ -9,13 +9,18 @@ include { collectVersions } from 'plugin/nf-core-utils'
 
 workflow {
 
-    FASTQC_LIKE(channel.of('sample'))
-    LEGACY_TOOL('sample')
+    PIPELINE()
 
     channel.topic('versions')
         .toList()
         .map { versions -> collectVersions(versions) }
-        .collectFile(name: 'nf_core_test_software_mqc_versions.yml', storeDir: "${params.outdir}/pipeline_info")
+        .collectFile(name: 'nf_core_test_software_mqc_versions.yml', storeDir: "${params.outdir}/pipeline_info", sort: true, newLine: true)
+}
+
+// A named workflow, so task.process is a full name such as PIPELINE:LEGACY_TOOL
+workflow PIPELINE {
+    FASTQC_LIKE(channel.of('sample'))
+    LEGACY_TOOL('sample')
 }
 
 process FASTQC_LIKE {
@@ -41,9 +46,9 @@ process LEGACY_TOOL {
 
     script:
     """
-    cat > versions.yml <<'END_VERSIONS'
-    LEGACY_TOOL:
-      legacy: '2.0'
+    cat > versions.yml <<END_VERSIONS
+    "${task.process}":
+        legacy: 1.20
     END_VERSIONS
     """
 }

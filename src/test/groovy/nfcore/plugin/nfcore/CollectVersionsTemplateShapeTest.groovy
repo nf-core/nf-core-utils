@@ -3,6 +3,8 @@ package nfcore.plugin.nfcore
 import nextflow.Session
 import nextflow.config.Manifest
 import nfcore.plugin.NfUtilsExtension
+import spock.lang.Issue
+import spock.lang.Narrative
 import spock.lang.Specification
 import spock.lang.TempDir
 import spock.lang.Title
@@ -11,6 +13,13 @@ import java.nio.file.Files
 import java.nio.file.Path
 
 @Title("collectVersions renders the inputs the migrated nf-core template passes")
+@Narrative("""
+Every migrated nf-core pipeline writes its software versions report from this call.
+Pinning the exact report for the template's inputs, including a legacy versions.yml
+written the way nf-core/modules writes it, stops a change to collectVersions() from
+silently altering every pipeline's report.
+""")
+@Issue("https://github.com/nf-core/nf-core-utils/pull/130")
 class CollectVersionsTemplateShapeTest extends Specification {
 
     @TempDir
@@ -29,7 +38,8 @@ class CollectVersionsTemplateShapeTest extends Specification {
     def 'topic tuples, a legacy versions.yml and the workflow block render as one report'() {
         given: 'the shape of channel.topic("versions").toList(), as the template passes it'
         def legacy = tempDir.resolve('versions.yml')
-        Files.writeString(legacy, "LEGACY_TOOL:\n  legacy: '2.0'\n")
+        // As nf-core/modules writes it: full quoted process name, unquoted version
+        Files.writeString(legacy, '"NFCORE_X:X:LEGACY_TOOL":\n    legacy: 1.20\n')
         def versions = [
             ['NFCORE_X:X:FASTQC', 'fastqc', '0.12.1'],
             ['NFCORE_X:X:SAMTOOLS_SORT', 'samtools', '1.17'],
@@ -40,12 +50,12 @@ class CollectVersionsTemplateShapeTest extends Specification {
         when:
         def yaml = extension().collectVersions(versions, '25.10.4')
 
-        then: 'process short names, sorted; numeric-looking versions stay quoted; Workflow last'
+        then: 'process short names, sorted; numeric-looking topic versions stay quoted; a legacy 1.20 keeps its zero; Workflow last'
         yaml == """\
             FASTQC:
               fastqc: 0.12.1
             LEGACY_TOOL:
-              legacy: '2.0'
+              legacy: 1.20
             SAMTOOLS_SORT:
               samtools: '1.17'
             SEQTK_SEQ:
