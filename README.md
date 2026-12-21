@@ -66,7 +66,10 @@ To build the plugin:
 mise run assemble
 ```
 
-Run unit tests with `mise run test` and end-to-end tests with `mise run validate`.
+Run unit tests with `mise run test` (or `mise run test '*CitationUtilsTest'` for one
+spec) and end-to-end tests with `mise run validate`. `mise run check` runs what CI
+runs on a pull request apart from validation, and `mise doctor project` reports
+what your machine is missing for these tasks, such as Conda or network access.
 Validation installs the plugin first. Regenerate snapshots only for intended
 behavior changes with `mise run update-snapshots`.
 

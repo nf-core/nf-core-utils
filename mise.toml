@@ -28,8 +28,28 @@ rm -rf validation/trace.txt validation/timeline.html validation/report.html
 """
 
 [tasks.test]
-description = "Run plugin unit tests"
-run = "./gradlew test"
+description = "Run plugin unit tests, or only the specs matching a pattern"
+usage = 'arg "[pattern]" help="A Gradle --tests filter, such as *CitationUtilsTest"'
+run = './gradlew test ${usage_pattern:+--tests "$usage_pattern"}'
+
+[tasks.test-scripts]
+description = "Run the Python tests of the hook and release scripts"
+run = """
+python3 -m unittest discover -s scripts/hooks
+python3 -m unittest discover -s scripts/release
+"""
+
+[tasks.lint]
+description = "Run every prek hook on every file"
+run = "uvx prek@0.6.1 run --all-files"
+
+[tasks.check]
+description = "Run the checks CI runs on a pull request, except validation"
+depends = ["lint", "test", "test-scripts"]
+run = [
+  "python3 scripts/release/prepare_release.py check",
+  "python3 scripts/hooks/check_change_companions.py origin/main",
+]
 
 [tasks.install]
 description = "Install the plugin into the local Nextflow plugins directory"
@@ -58,3 +78,25 @@ run = "nf-test test --verbose --update-snapshot --clean-snapshot"
 description = "Set the release version in build.gradle, the validation pins and CHANGELOG.md"
 usage = 'arg "<version>" help="Stable version without a v prefix, such as 0.8.0"'
 run = 'python3 scripts/release/prepare_release.py prepare "$usage_version"'
+
+# `mise doctor project` reports what this machine can't run before an agent finds out mid-task.
+[doctor.checks.maven-central]
+description = "Gradle can download dependencies from Maven Central"
+run = "curl -fsS -o /dev/null --max-time 5 https://repo1.maven.org/maven2/"
+hint = "Gradle tasks fail without Maven Central. If it answers 429, retry with ./gradlew --max-workers=1."
+
+[doctor.checks.nextflow]
+description = "Nextflow can start (it downloads its runtime from www.nextflow.io on first use)"
+run = "nextflow -version"
+timeout = "90s"
+hint = "validate, update-snapshots and the nextflow-lint hook can't run here. Lint with SKIP=nextflow-lint mise run lint and leave validation to CI."
+
+[doctor.checks.conda]
+description = "Conda is available for the validation workflows"
+run = 'command -v conda || test -x "$HOME/.local/share/miniforge3/bin/conda"'
+hint = "Run .agents/setup to install Miniforge, or leave validation to CI."
+
+[doctor.checks.git-hooks]
+description = "The prek hooks run on commit and push"
+run = 'test -f "$(git rev-parse --git-path hooks/pre-commit)"'
+hint = "Run uvx prek@0.6.1 install."

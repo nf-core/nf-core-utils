@@ -5,7 +5,7 @@ This guide is for pipelines built from the nf-core pipeline template that carry 
 Pipelines that already load a 0.x release of the plugin should read [Migrating to 1.0](1.0.md) instead.
 
 :::warning{title="Pending a verified run"}
-The examples have been run on the generated template and nf-core/demo with the plugin built from `main` (see Verified runs), but not yet against an installed 1.0 candidate (nf-core/nf-core-utils#119). Items marked "In 1.0 (PR ..., not merged yet)" describe a pull request that is still open.
+The examples have been run on the generated template and nf-core/demo with the plugin built from `main` (see Verified runs), but not yet against an installed 1.0 candidate (nf-core/nf-core-utils#119).
 :::
 
 ## Requirements
@@ -18,6 +18,8 @@ plugins {
     id 'nf-core-utils@1.0.0'
 }
 ```
+
+0.8.0 already has every function and behaviour this guide describes, so you can migrate on `nf-core-utils@0.8.0` now and change only the version for 1.0.
 
 The template migration itself is carried by nf-core/tools#3870.
 
@@ -191,7 +193,7 @@ The result is **one merged YAML string**, not a channel of per-process strings. 
 :::warning{title="Version quoting"}
 `collectVersions()` writes YAML with SnakeYAML, which quotes numeric-looking versions (`fastqc: '2.0'`, `ten: '1.10'`). The template writes topic versions bare. It also sorts the tools listed for each process, where the template kept the order of each `versions.yml`. Migrated pipelines will see a one-time change in the versions file and in nf-test snapshots.
 
-In 1.0 (PR #129, not merged yet), versions read from a legacy `versions.yml` keep their text: `1.20` stays `1.20` instead of becoming `1.2` (nf-core/tools#4500). Those values render unquoted, as before.
+Since 0.8.0, versions read from a legacy `versions.yml` keep their text: `1.20` stays `1.20` instead of becoming `1.2` (nf-core/tools#4500). Those values render unquoted, as before.
 :::
 
 ### MultiQC parameter summary
