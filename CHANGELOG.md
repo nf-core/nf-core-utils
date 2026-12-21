@@ -10,7 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - Added the [migration guides](docs/migrations/index.md), starting with [Migrating to 1.0](docs/migrations/1.0.md) for pipelines on a 0.x release.
-- Added [Migrating from the template utilities](docs/migrations/template-utilities.md): replacing the pipeline template's helpers and utils subworkflows with plugin imports (a verified run against an installed candidate is still to do).
+- Added [Migrating from the template utilities](docs/migrations/template-utilities.md): replacing the pipeline template's helpers and utils subworkflows with plugin imports (checked on the generated template and nf-core/demo; a run against a 1.0 candidate is still to do).
+
+## [0.8.0] - 2026-12-16
+
+### Added
+
 - Functions can ship as beta: outside the SemVer promise, marked in the docs and changelog, and warning once per run ([ADR-0003](docs/adr/0003-beta-functions.md)).
 - Added `logColours(monochromeLogs)`: ANSI colour codes for terminal output, the same keys as the pipeline template.
 - Beta: added `genomeExistsError()`: aborts with the available keys when `params.genome` is not in `params.genomes`, as in the pipeline template.
@@ -49,13 +54,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `completionEmail()` attaches the MultiQC report when it arrives as a nested list, as the pipeline template passes it (`[[path]]`). It logged `Could not read the MultiQC report` and sent the e-mail without it.
 - Citations put each `meta.yml` text field on one line, so a `description`, author or title over several lines no longer breaks the YAML of the MultiQC methods description ([#152](https://github.com/nf-core/nf-core-utils/issues/152)).
 - `getReferenceMetadata()` drops the empty lists nf-schema gives missing datasheet fields ([#148](https://github.com/nf-core/nf-core-utils/pull/148)).
+- Fixed `collectVersions()` turning a legacy `versions.yml` version such as `1.20` into `1.2` ([#129](https://github.com/nf-core/nf-core-utils/pull/129), [nf-core/tools#4500](https://github.com/nf-core/tools/issues/4500)).
 - Fixed `collectVersions()` dropping a single versions `Path`, local or remote ([#108](https://github.com/nf-core/nf-core-utils/pull/108)).
 - Fixed `methodsDescriptionText()` and the report helpers failing on remote methods templates ([#110](https://github.com/nf-core/nf-core-utils/pull/110)).
 - Fixed `collectVersions()` parsing remote path strings (`s3://`) as YAML ([#110](https://github.com/nf-core/nf-core-utils/pull/110)).
 - Citations ignore, with a warning, a `doi` that is not a bare DOI ([#116](https://github.com/nf-core/nf-core-utils/pull/116)).
-- `checkConfigProvided()` names the pipeline by its manifest name in its warning, as the pipeline template does, instead of the script name of a local run (`[main.nf]`).
+- `checkConfigProvided()` names the pipeline by its manifest name in its warning, as the pipeline template does, instead of the script name of a local run (`[main.nf]`) ([#163](https://github.com/nf-core/nf-core-utils/pull/163)).
 - Fixed `completionEmail()`, `completionSummary()` and `checkProfileProvided()` rejecting `--monochrome_logs` and `--plaintext_email` given on the command line: they now accept `true`/`false` text ([#94](https://github.com/nf-core/nf-core-utils/issues/94)).
 - Fixed `completionEmail()` ignoring the email templates of a pipeline on a remote file system ([#139](https://github.com/nf-core/nf-core-utils/pull/139)).
 - Fixed `generateYamlFromEvalSyntax()` rejecting an `includeWorkflow` flag given on the command line: it now accepts `true`/`false` text ([#140](https://github.com/nf-core/nf-core-utils/pull/140)).
@@ -215,7 +222,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Port nf-core Pipeline Utils functions
 - Port references Utils functions
 
-[unreleased]: https://github.com/nf-core/nf-core-utils/compare/0.7.0...HEAD
+[unreleased]: https://github.com/nf-core/nf-core-utils/compare/0.8.0...HEAD
+[0.8.0]: https://github.com/nf-core/nf-core-utils/compare/0.7.0...0.8.0
 [0.7.0]: https://github.com/nf-core/nf-core-utils/compare/0.6.0...0.7.0
 [0.6.0]: https://github.com/nf-core/nf-core-utils/compare/0.5.0...0.6.0
 [0.5.0]: https://github.com/nf-core/nf-core-utils/compare/0.4.0...0.5.0
