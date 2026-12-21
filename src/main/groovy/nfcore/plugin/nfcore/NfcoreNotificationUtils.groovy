@@ -137,7 +137,8 @@ class NfcoreNotificationUtils {
     }
 
     /**
-     * Return a single report from an object that may be a Path or List.
+     * Return a single report from an object that may be a Path or a List, nested lists included: the template
+     * collects its MultiQC report with {@code toList()} twice, which gives {@code [[path]]}.
      * Explicit-input overload: accepts workflowName directly, no global session read.
      *
      * @param multiqc_reports The reports object
@@ -147,6 +148,7 @@ class NfcoreNotificationUtils {
      */
     static Path getSingleReport(def multiqc_reports, String workflowName) {
         if (multiqc_reports instanceof List) {
+            multiqc_reports = multiqc_reports.flatten()
             if (!multiqc_reports) {
                 log.warn("[${workflowName}] No reports found from process 'MULTIQC'")
                 return null
